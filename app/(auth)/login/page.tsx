@@ -3,6 +3,7 @@
 import { createClient } from "@/lib/supabase/client";
 import { useSearchParams } from "next/navigation";
 import { useState, useEffect } from "react";
+import { ThemeToggle } from "@/components/theme/theme-toggle";
 
 export default function LoginPage() {
   const [loading, setLoading] = useState(false);
@@ -48,7 +49,12 @@ export default function LoginPage() {
   };
 
   return (
-    <main className="flex min-h-screen items-center justify-center bg-gradient-to-b from-background to-muted/30 px-4">
+    <main className="relative flex min-h-screen items-center justify-center bg-gradient-to-b from-background to-muted/30 px-4">
+      {/* Theme toggle — top-right corner */}
+      <div className="absolute right-4 top-4 md:right-6 md:top-6">
+        <ThemeToggle />
+      </div>
+
       <div className="w-full max-w-sm">
         <div className="rounded-2xl border border-border bg-card p-8 shadow-sm">
           {/* Logo / Brand */}
