@@ -19,24 +19,56 @@ export function usePushNotification() {
     NotificationPermission | "unsupported"
   >("default");
   const [subscribed, setSubscribed] = useState(false);
+  const [initializing, setInitializing] = useState(true); // true until we've confirmed real state
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   const supabase = createClient();
 
-  useEffect(() => {
+  const checkSubscriptionStatus = useCallback(async () => {
     if (typeof window === "undefined" || !("Notification" in window)) {
       setPermission("unsupported");
+      setInitializing(false);
       return;
     }
+
     setPermission(Notification.permission);
 
-    // Check if already subscribed
-    navigator.serviceWorker?.ready.then(async (registration) => {
+    if (
+      Notification.permission !== "granted" ||
+      !("serviceWorker" in navigator)
+    ) {
+      setSubscribed(false);
+      setInitializing(false);
+      return;
+    }
+
+    try {
+      const registration = await navigator.serviceWorker.ready;
       const existingSub = await registration.pushManager.getSubscription();
       setSubscribed(!!existingSub);
-    });
+    } catch (err) {
+      console.error("Failed to check push subscription:", err);
+      setSubscribed(false);
+    } finally {
+      setInitializing(false);
+    }
   }, []);
+
+  useEffect(() => {
+    checkSubscriptionStatus();
+
+    // Re-check when tab regains focus — catches cases where permission
+    // was changed in browser settings while the app was in the background
+    const handleVisibility = () => {
+      if (document.visibilityState === "visible") {
+        checkSubscriptionStatus();
+      }
+    };
+    document.addEventListener("visibilitychange", handleVisibility);
+    return () =>
+      document.removeEventListener("visibilitychange", handleVisibility);
+  }, [checkSubscriptionStatus]);
 
   const subscribe = useCallback(async () => {
     setLoading(true);
@@ -63,12 +95,16 @@ export function usePushNotification() {
         throw new Error("VAPID public key is not configured.");
       }
 
-      const subscription = await registration.pushManager.subscribe({
-        userVisibleOnly: true,
-        applicationServerKey: urlBase64ToUint8Array(
-          vapidPublicKey,
-        ) as BufferSource,
-      });
+      // Reuse existing subscription if one already exists for this device
+      let subscription = await registration.pushManager.getSubscription();
+      if (!subscription) {
+        subscription = await registration.pushManager.subscribe({
+          userVisibleOnly: true,
+          applicationServerKey: urlBase64ToUint8Array(
+            vapidPublicKey,
+          ) as BufferSource,
+        });
+      }
 
       const {
         data: { user },
@@ -95,9 +131,11 @@ export function usePushNotification() {
       if (dbError) throw dbError;
 
       setSubscribed(true);
+      return true;
     } catch (err) {
       console.error("Push subscribe error:", err);
       setError(err instanceof Error ? err.message : "Failed to subscribe.");
+      return false;
     } finally {
       setLoading(false);
     }
@@ -114,7 +152,6 @@ export function usePushNotification() {
       if (subscription) {
         const endpoint = subscription.endpoint;
         await subscription.unsubscribe();
-
         await supabase
           .from("push_subscriptions")
           .delete()
@@ -122,13 +159,23 @@ export function usePushNotification() {
       }
 
       setSubscribed(false);
+      return true;
     } catch (err) {
       console.error("Push unsubscribe error:", err);
       setError(err instanceof Error ? err.message : "Failed to unsubscribe.");
+      return false;
     } finally {
       setLoading(false);
     }
   }, [supabase]);
 
-  return { permission, subscribed, loading, error, subscribe, unsubscribe };
+  return {
+    permission,
+    subscribed,
+    initializing,
+    loading,
+    error,
+    subscribe,
+    unsubscribe,
+  };
 }
