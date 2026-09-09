@@ -3,7 +3,7 @@
 import { usePushNotification } from "@/lib/hooks/usePushNotification";
 import { useToast } from "@/lib/hooks/useToast";
 import { ToastContainer } from "@/components/notifications/Toast";
-import { Bell, Send } from "lucide-react";
+import { Bell, BellOff, Loader2 } from "lucide-react";
 
 export default function SettingsPage() {
   const {
@@ -36,89 +36,74 @@ export default function SettingsPage() {
     }
   };
 
-  const handleTestNotification = async () => {
-    try {
-      const res = await fetch("/api/push/send", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          title: "Test Notification 🔔",
-          body: "Push notifications are working!",
-          url: "/tasks",
-        }),
-      });
-
-      if (!res.ok) throw new Error();
-      showToast("success", "Test notification sent — check your device.");
-    } catch {
-      showToast("error", "Failed to send test notification.");
-    }
-  };
-
   return (
     <div className="p-6">
       <h1 className="text-2xl font-semibold text-foreground">Settings</h1>
 
-      <div className="mt-6 max-w-md rounded-xl border border-border bg-card p-5">
-        <div className="flex items-center justify-between">
-          <div className="flex items-center gap-3">
-            <div
-              className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-full ${
-                subscribed
-                  ? "bg-primary/10 text-primary"
-                  : "bg-muted text-muted-foreground"
-              }`}
-            >
+      <div className="mt-6 max-w-md">
+        <button
+          type="button"
+          role="switch"
+          aria-checked={subscribed}
+          aria-label="Toggle push notifications"
+          onClick={handleToggle}
+          disabled={loading || initializing || permission === "unsupported"}
+          className={`group relative flex w-full items-center gap-4 overflow-hidden rounded-2xl border p-5 text-left transition-all duration-300 disabled:cursor-not-allowed disabled:opacity-60 ${
+            subscribed
+              ? "border-primary/30 bg-gradient-to-br from-primary/10 via-primary/5 to-transparent"
+              : "border-border bg-card hover:border-primary/20 hover:bg-accent/40"
+          }`}
+        >
+          {/* Icon */}
+          <div
+            className={`flex h-12 w-12 shrink-0 items-center justify-center rounded-full transition-all duration-300 ${
+              subscribed
+                ? "bg-primary text-primary-foreground shadow-md shadow-primary/30"
+                : "bg-muted text-muted-foreground"
+            }`}
+          >
+            {loading || initializing ? (
+              <Loader2 className="h-5 w-5 animate-spin" />
+            ) : subscribed ? (
               <Bell className="h-5 w-5" />
-            </div>
-            <div>
-              <p className="text-sm font-medium text-foreground">
-                Push Notifications
-              </p>
-              <p className="text-xs text-muted-foreground">
-                {initializing
-                  ? "Checking status..."
-                  : permission === "unsupported"
-                    ? "Not supported in this browser"
-                    : subscribed
-                      ? "Enabled on this device"
-                      : "Get reminders for due tasks"}
-              </p>
-            </div>
+            ) : (
+              <BellOff className="h-5 w-5" />
+            )}
           </div>
 
-          {/* Toggle Switch */}
-          {initializing ? (
-            <div className="h-6 w-11 animate-pulse rounded-full bg-muted" />
-          ) : permission !== "unsupported" ? (
-            <button
-              role="switch"
-              aria-checked={subscribed}
-              aria-label="Toggle push notifications"
-              onClick={handleToggle}
-              disabled={loading}
-              className={`relative h-6 w-11 shrink-0 rounded-full transition-colors disabled:opacity-50 ${
-                subscribed ? "bg-primary" : "bg-muted"
+          {/* Text */}
+          <div className="min-w-0 flex-1">
+            <p className="text-sm font-medium text-foreground">
+              Push Notifications
+            </p>
+            <p className="mt-0.5 text-xs text-muted-foreground">
+              {initializing
+                ? "Checking status..."
+                : permission === "unsupported"
+                  ? "Not supported in this browser"
+                  : loading
+                    ? "Updating..."
+                    : subscribed
+                      ? "Enabled — you'll get task reminders"
+                      : "Get reminders for due tasks"}
+            </p>
+          </div>
+
+          {/* Switch */}
+          {permission !== "unsupported" && (
+            <span
+              className={`relative h-7 w-12 shrink-0 rounded-full transition-colors duration-300 ${
+                subscribed ? "bg-primary" : "bg-muted-foreground/30"
               }`}
             >
               <span
-                className={`absolute top-0.5 h-5 w-5 rounded-full bg-white shadow-sm transition-transform ${
-                  subscribed ? "translate-x-5" : "translate-x-0.5"
+                className={`absolute top-0.5 left-0.5 flex h-6 w-6 items-center justify-center rounded-full bg-white shadow-md transition-transform duration-300 ease-out ${
+                  subscribed ? "translate-x-5" : "translate-x-0"
                 }`}
               />
-            </button>
-          ) : null}
-        </div>
-
-        {!initializing && subscribed && (
-          <button
-            onClick={handleTestNotification}
-            className="mt-4 flex w-full items-center justify-center gap-2 rounded-lg border border-dashed border-border py-2 text-sm text-muted-foreground transition hover:bg-accent hover:text-foreground"
-          >
-            <Send className="h-3.5 w-3.5" />
-            Send test notification
-          </button>
-        )}
+            </span>
+          )}
+        </button>
       </div>
 
       <ToastContainer toasts={toasts} onDismiss={dismissToast} />
