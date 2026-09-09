@@ -2,10 +2,10 @@
 
 import { createClient } from "@/lib/supabase/client";
 import { useSearchParams } from "next/navigation";
-import { useState, useEffect } from "react";
+import { useState, useEffect, Suspense } from "react";
 import { ThemeToggle } from "@/components/theme/theme-toggle";
 
-export default function LoginPage() {
+function LoginForm() {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const searchParams = useSearchParams();
@@ -50,7 +50,7 @@ export default function LoginPage() {
 
   return (
     <main className="relative flex min-h-screen items-center justify-center bg-gradient-to-b from-background to-muted/30 px-4">
-      {/* Theme toggle — top-right corner */}
+      {/* Theme toggle */}
       <div className="absolute right-4 top-4 md:right-6 md:top-6">
         <ThemeToggle />
       </div>
@@ -154,5 +154,13 @@ export default function LoginPage() {
         </p>
       </div>
     </main>
+  );
+}
+
+export default function LoginPage() {
+  return (
+    <Suspense fallback={null}>
+      <LoginForm />
+    </Suspense>
   );
 }
