@@ -20,3 +20,59 @@ const serwist = new Serwist({
 });
 
 serwist.addEventListeners();
+
+// ------------------------------------------------------------
+// Push Notification event listeners (added on top of serwist)
+// ------------------------------------------------------------
+
+self.addEventListener("push", (event: PushEvent) => {
+  if (!event.data) return;
+
+  let payload: {
+    title: string;
+    body: string;
+    url?: string;
+    icon?: string;
+  };
+
+  try {
+    payload = event.data.json();
+  } catch {
+    payload = { title: "Doto", body: event.data.text() };
+  }
+
+  const options: NotificationOptions = {
+    body: payload.body,
+    icon: payload.icon || "/icons/icon-192x192.png",
+    badge: "/icons/icon-192x192.png",
+    data: { url: payload.url || "/tasks" },
+  };
+
+  event.waitUntil(self.registration.showNotification(payload.title, options));
+});
+
+self.addEventListener("notificationclick", (event: NotificationEvent) => {
+  event.notification.close();
+
+  const targetUrl =
+    (event.notification.data as { url?: string })?.url || "/tasks";
+
+  event.waitUntil(
+    self.clients
+      .matchAll({ type: "window", includeUncontrolled: true })
+      .then((clientList) => {
+        // If a window is already open, focus it and navigate
+        for (const client of clientList) {
+          if ("focus" in client) {
+            client.focus();
+            if ("navigate" in client) {
+              (client as WindowClient).navigate(targetUrl);
+            }
+            return;
+          }
+        }
+        // Otherwise open a new window
+        return self.clients.openWindow(targetUrl);
+      }),
+  );
+});
