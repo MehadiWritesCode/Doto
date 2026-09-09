@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { createClient } from "@/lib/supabase/client";
 
 function urlBase64ToUint8Array(base64String: string): Uint8Array {
@@ -25,7 +25,21 @@ export function usePushNotification() {
 
   const supabase = createClient();
 
+  // Guards against race conditions between subscribe()/unsubscribe() and
+  // any in-flight checkSubscriptionStatus() call (e.g. one triggered by
+  // visibilitychange while the permission prompt is open). Every call to
+  // checkSubscriptionStatus captures the current id; if subscribe/unsubscribe
+  // bump the counter while it's running, its result is discarded as stale.
+  const requestIdRef = useRef(0);
+  const loadingRef = useRef(false);
+
+  useEffect(() => {
+    loadingRef.current = loading;
+  }, [loading]);
+
   const checkSubscriptionStatus = useCallback(async () => {
+    const myRequestId = ++requestIdRef.current;
+
     if (typeof window === "undefined" || !("Notification" in window)) {
       setPermission("unsupported");
       setInitializing(false);
@@ -38,20 +52,47 @@ export function usePushNotification() {
       Notification.permission !== "granted" ||
       !("serviceWorker" in navigator)
     ) {
-      setSubscribed(false);
-      setInitializing(false);
+      if (myRequestId === requestIdRef.current) {
+        setSubscribed(false);
+        setInitializing(false);
+      }
       return;
     }
 
     try {
-      const registration = await navigator.serviceWorker.ready;
-      const existingSub = await registration.pushManager.getSubscription();
+      // Make sure a SW is actually registered — `ready` never resolves
+      // if nothing has called register() yet.
+      let registration = await navigator.serviceWorker.getRegistration();
+      if (!registration) {
+        registration = await navigator.serviceWorker.register("/sw.js");
+      }
+
+      // Safety net: don't let this hang the UI forever if `ready`
+      // never resolves for some other reason.
+      const readyOrTimeout = Promise.race([
+        navigator.serviceWorker.ready,
+        new Promise<never>((_, reject) =>
+          setTimeout(() => reject(new Error("SW ready timed out")), 5000),
+        ),
+      ]);
+
+      const readyRegistration = await readyOrTimeout;
+      const existingSub = await readyRegistration.pushManager.getSubscription();
+
+      // Discard if a newer request (or a subscribe/unsubscribe call)
+      // has started since we began.
+      if (myRequestId !== requestIdRef.current) return;
+
       setSubscribed(!!existingSub);
     } catch (err) {
       console.error("Failed to check push subscription:", err);
-      setSubscribed(false);
+      if (myRequestId === requestIdRef.current) {
+        setSubscribed(false);
+      }
     } finally {
-      setInitializing(false);
+      if (myRequestId === requestIdRef.current) {
+        setInitializing(false);
+      }
     }
   }, []);
 
@@ -59,9 +100,12 @@ export function usePushNotification() {
     checkSubscriptionStatus();
 
     // Re-check when tab regains focus — catches cases where permission
-    // was changed in browser settings while the app was in the background
+    // was changed in browser settings while the app was in the background.
+    // Skipped while a subscribe/unsubscribe is in flight (e.g. the native
+    // permission prompt itself can trigger a visibilitychange event) so we
+    // don't race and overwrite the toggle's own state update.
     const handleVisibility = () => {
-      if (document.visibilityState === "visible") {
+      if (document.visibilityState === "visible" && !loadingRef.current) {
         checkSubscriptionStatus();
       }
     };
@@ -71,6 +115,9 @@ export function usePushNotification() {
   }, [checkSubscriptionStatus]);
 
   const subscribe = useCallback(async () => {
+    // Invalidate any in-flight checkSubscriptionStatus so its result
+    // can't land after ours and overwrite the toggle back to off.
+    requestIdRef.current++;
     setLoading(true);
     setError(null);
 
@@ -88,7 +135,11 @@ export function usePushNotification() {
         throw new Error("Notification permission was not granted.");
       }
 
-      const registration = await navigator.serviceWorker.ready;
+      let registration = await navigator.serviceWorker.getRegistration();
+      if (!registration) {
+        registration = await navigator.serviceWorker.register("/sw.js");
+      }
+      registration = await navigator.serviceWorker.ready;
 
       const vapidPublicKey = process.env.NEXT_PUBLIC_VAPID_PUBLIC_KEY;
       if (!vapidPublicKey) {
@@ -130,6 +181,9 @@ export function usePushNotification() {
 
       if (dbError) throw dbError;
 
+      // Bump again in case a visibilitychange-triggered check slipped in
+      // while we were awaiting the DB call above.
+      requestIdRef.current++;
       setSubscribed(true);
       return true;
     } catch (err) {
@@ -142,6 +196,9 @@ export function usePushNotification() {
   }, [supabase]);
 
   const unsubscribe = useCallback(async () => {
+    // Invalidate any in-flight checkSubscriptionStatus for the same reason
+    // as in subscribe().
+    requestIdRef.current++;
     setLoading(true);
     setError(null);
 
@@ -158,6 +215,7 @@ export function usePushNotification() {
           .eq("endpoint", endpoint);
       }
 
+      requestIdRef.current++;
       setSubscribed(false);
       return true;
     } catch (err) {
