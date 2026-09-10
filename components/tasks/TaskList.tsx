@@ -1,7 +1,15 @@
 "use client";
 
 import { useState } from "react";
-import { Plus, Trash2, CheckCheck, X, ListChecks } from "lucide-react";
+import {
+  Plus,
+  Trash2,
+  CheckCheck,
+  X,
+  ListChecks,
+  List,
+  CalendarDays,
+} from "lucide-react";
 import {
   DndContext,
   closestCenter,
@@ -18,6 +26,7 @@ import {
 import { useTasks } from "@/lib/hooks/useTasks";
 import { SortableTaskItem } from "@/components/tasks/SortableTaskItem";
 import { TaskForm } from "@/components/tasks/TaskForm";
+import { CalendarView } from "@/components/tasks/CalendarView";
 
 export function TaskList() {
   const {
@@ -38,6 +47,7 @@ export function TaskList() {
   const [filter, setFilter] = useState<"all" | "active" | "completed">("all");
   const [selectionMode, setSelectionMode] = useState(false);
   const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
+  const [view, setView] = useState<"list" | "calendar">("list");
 
   const sensors = useSensors(
     useSensor(PointerSensor, {
@@ -137,22 +147,49 @@ export function TaskList() {
         )}
       </div>
 
-      {/* Filter tabs */}
+      {/* View toggle + Filter tabs */}
       {!selectionMode && (
-        <div className="mb-4 inline-flex gap-1 rounded-full border border-border bg-muted/50 p-1">
-          {(["all", "active", "completed"] as const).map((value) => (
+        <div className="mb-4 flex items-center justify-between">
+          <div className="inline-flex gap-1 rounded-full border border-border bg-muted/50 p-1">
+            {(["all", "active", "completed"] as const).map((value) => (
+              <button
+                key={value}
+                onClick={() => setFilter(value)}
+                className={`rounded-full px-3 py-1.5 text-xs font-medium capitalize transition-colors ${
+                  filter === value
+                    ? "bg-background text-foreground shadow-sm"
+                    : "text-muted-foreground hover:text-foreground"
+                }`}
+              >
+                {value}
+              </button>
+            ))}
+          </div>
+
+          <div className="inline-flex gap-1 rounded-full border border-border bg-muted/50 p-1">
             <button
-              key={value}
-              onClick={() => setFilter(value)}
-              className={`rounded-full px-3 py-1.5 text-xs font-medium capitalize transition-colors ${
-                filter === value
+              onClick={() => setView("list")}
+              aria-label="List view"
+              className={`flex h-7 w-7 items-center justify-center rounded-full transition-colors ${
+                view === "list"
                   ? "bg-background text-foreground shadow-sm"
                   : "text-muted-foreground hover:text-foreground"
               }`}
             >
-              {value}
+              <List className="h-3.5 w-3.5" />
             </button>
-          ))}
+            <button
+              onClick={() => setView("calendar")}
+              aria-label="Calendar view"
+              className={`flex h-7 w-7 items-center justify-center rounded-full transition-colors ${
+                view === "calendar"
+                  ? "bg-background text-foreground shadow-sm"
+                  : "text-muted-foreground hover:text-foreground"
+              }`}
+            >
+              <CalendarDays className="h-3.5 w-3.5" />
+            </button>
+          </div>
         </div>
       )}
 
@@ -162,7 +199,15 @@ export function TaskList() {
         </div>
       )}
 
-      {loading ? (
+      {view === "calendar" ? (
+        <CalendarView
+          tasks={tasks}
+          onToggleComplete={toggleComplete}
+          onDelete={deleteTask}
+          onAddSubtask={addSubtask}
+          onToggleSubtask={toggleSubtask}
+        />
+      ) : loading ? (
         <div className="space-y-3">
           {[1, 2, 3].map((i) => (
             <div key={i} className="h-20 animate-pulse rounded-xl bg-muted" />
