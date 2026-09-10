@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { createClient } from "@/lib/supabase/client";
 import type {
   Task,
@@ -20,7 +20,9 @@ export function useTasks() {
   const [tasks, setTasks] = useState<TaskWithRelations[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
-
+  const pendingDeletesRef = useRef<Map<string, ReturnType<typeof setTimeout>>>(
+    new Map(),
+  );
   const supabase = createClient();
 
   const fetchTasks = useCallback(async () => {
@@ -216,6 +218,39 @@ export function useTasks() {
     [supabase, fetchTasks],
   );
 
+  /**
+   * Soft delete: removes the task from local UI immediately, but delays
+   * the actual DB delete by `delayMs` so the user has time to undo.
+   * Returns a function that cancels the pending delete (call it if the
+   * user clicks "Undo").
+   */
+  const softDeleteTask = useCallback(
+    (taskId: string, delayMs = 5000) => {
+      // Optimistically hide it from the UI right away
+      setTasks((prev) => prev.filter((t) => t.id !== taskId));
+
+      const timeoutId = setTimeout(async () => {
+        pendingDeletesRef.current.delete(taskId);
+        await deleteTask(taskId);
+      }, delayMs);
+
+      pendingDeletesRef.current.set(taskId, timeoutId);
+
+      const cancel = () => {
+        const pending = pendingDeletesRef.current.get(taskId);
+        if (pending) {
+          clearTimeout(pending);
+          pendingDeletesRef.current.delete(taskId);
+        }
+        // Task was never actually deleted from DB — just refetch to restore it in the UI
+        fetchTasks();
+      };
+
+      return cancel;
+    },
+    [deleteTask, fetchTasks],
+  );
+
   const addSubtask = useCallback(
     async (taskId: string, title: string) => {
       const {
@@ -357,5 +392,6 @@ export function useTasks() {
     reorderTasks,
     bulkComplete,
     bulkDelete,
+    softDeleteTask,
   };
 }
