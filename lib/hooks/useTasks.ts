@@ -280,6 +280,68 @@ export function useTasks() {
     [supabase, fetchTasks],
   );
 
+  const reorderTasks = useCallback(
+    async (reorderedTasks: TaskWithRelations[]) => {
+      // Optimistic UI update first — feels instant while DB catches up
+      setTasks(reorderedTasks);
+
+      const updates = reorderedTasks.map((task, index) =>
+        supabase.from("tasks").update({ position: index }).eq("id", task.id),
+      );
+
+      const results = await Promise.allSettled(updates);
+      const failed = results.some((r) => r.status === "rejected");
+
+      if (failed) {
+        console.error("Some reorder updates failed");
+        setError("Failed to save new order. Refreshing...");
+        await fetchTasks();
+      }
+    },
+    [supabase, fetchTasks],
+  );
+
+  const bulkComplete = useCallback(
+    async (taskIds: string[], completed: boolean) => {
+      const { error: updateError } = await supabase
+        .from("tasks")
+        .update({
+          completed,
+          completed_at: completed ? new Date().toISOString() : null,
+        })
+        .in("id", taskIds);
+
+      if (updateError) {
+        console.error("bulkComplete error:", updateError);
+        setError(updateError.message);
+        return false;
+      }
+
+      await fetchTasks();
+      return true;
+    },
+    [supabase, fetchTasks],
+  );
+
+  const bulkDelete = useCallback(
+    async (taskIds: string[]) => {
+      const { error: deleteError } = await supabase
+        .from("tasks")
+        .delete()
+        .in("id", taskIds);
+
+      if (deleteError) {
+        console.error("bulkDelete error:", deleteError);
+        setError(deleteError.message);
+        return false;
+      }
+
+      await fetchTasks();
+      return true;
+    },
+    [supabase, fetchTasks],
+  );
+
   return {
     tasks,
     loading,
@@ -292,5 +354,8 @@ export function useTasks() {
     addSubtask,
     toggleSubtask,
     deleteSubtask,
+    reorderTasks,
+    bulkComplete,
+    bulkDelete,
   };
 }
