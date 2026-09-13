@@ -251,7 +251,11 @@ export function TaskList() {
       )}
 
       {showForm && (
-        <TaskForm onSubmit={addTask} onClose={() => setShowForm(false)} />
+        <TaskForm
+          onSubmit={addTask}
+          onAddSubtask={addSubtask}
+          onClose={() => setShowForm(false)}
+        />
       )}
 
       {/* Bulk action bar — appears when in selection mode with items selected */}

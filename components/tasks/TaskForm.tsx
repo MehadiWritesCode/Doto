@@ -1,18 +1,32 @@
 "use client";
 
 import { useState, useEffect, useMemo } from "react";
-import { X, Sparkles } from "lucide-react";
+import { X, Sparkles, Wand2, Loader2, Check } from "lucide-react";
 import { format } from "date-fns";
 import type { TaskFormValues, Priority, Recurrence } from "@/lib/types/task";
 import { parseNaturalDate } from "@/lib/utils/parseNaturalDate";
 import { DateTimePicker } from "@/components/ui/DateTimePicker";
+import { CustomSelect } from "@/components/ui/CustomSelect";
 
 interface TaskFormProps {
-  onSubmit: (values: TaskFormValues) => Promise<unknown>;
+  onSubmit: (values: TaskFormValues) => Promise<{ id: string } | null>;
+  onAddSubtask?: (taskId: string, title: string) => Promise<unknown>;
   onClose: () => void;
 }
 
-export function TaskForm({ onSubmit, onClose }: TaskFormProps) {
+const priorityOptions = [
+  { value: "low", label: "Low" },
+  { value: "medium", label: "Medium" },
+  { value: "high", label: "High" },
+];
+
+const recurrenceOptions = [
+  { value: "daily", label: "Daily" },
+  { value: "weekly", label: "Weekly" },
+  { value: "monthly", label: "Monthly" },
+];
+
+export function TaskForm({ onSubmit, onAddSubtask, onClose }: TaskFormProps) {
   const [title, setTitle] = useState("");
   const [description, setDescription] = useState("");
   const [dueDate, setDueDate] = useState("");
@@ -23,6 +37,13 @@ export function TaskForm({ onSubmit, onClose }: TaskFormProps) {
   const [submitting, setSubmitting] = useState(false);
   const [dueDateTouchedManually, setDueDateTouchedManually] = useState(false);
 
+  const [aiSubtasks, setAiSubtasks] = useState<string[]>([]);
+  const [aiLoading, setAiLoading] = useState(false);
+  const [aiError, setAiError] = useState<string | null>(null);
+  const [selectedAiSubtasks, setSelectedAiSubtasks] = useState<Set<number>>(
+    new Set(),
+  );
+
   const parsed = useMemo(() => parseNaturalDate(title), [title]);
 
   useEffect(() => {
@@ -32,8 +53,6 @@ export function TaskForm({ onSubmit, onClose }: TaskFormProps) {
     }
   }, [parsed.date, dueDateTouchedManually]);
 
-  // Lock body scroll while the form is open — prevents the page behind
-  // the modal from scrolling on mobile while the keyboard is up.
   useEffect(() => {
     const original = document.body.style.overflow;
     document.body.style.overflow = "hidden";
@@ -41,6 +60,49 @@ export function TaskForm({ onSubmit, onClose }: TaskFormProps) {
       document.body.style.overflow = original;
     };
   }, []);
+
+  const handleAiBreakdown = async () => {
+    if (!title.trim()) return;
+
+    setAiLoading(true);
+    setAiError(null);
+    setAiSubtasks([]);
+
+    try {
+      const res = await fetch("/api/ai/breakdown", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          title: parsed.matchedText ? parsed.cleanTitle : title,
+          description,
+        }),
+      });
+
+      const data = await res.json();
+
+      if (!res.ok) {
+        throw new Error(data.error || "Failed to generate subtasks");
+      }
+
+      setAiSubtasks(data.subtasks);
+      setSelectedAiSubtasks(
+        new Set(data.subtasks.map((_: string, i: number) => i)),
+      );
+    } catch (err) {
+      setAiError(err instanceof Error ? err.message : "Something went wrong");
+    } finally {
+      setAiLoading(false);
+    }
+  };
+
+  const toggleAiSubtask = (index: number) => {
+    setSelectedAiSubtasks((prev) => {
+      const next = new Set(prev);
+      if (next.has(index)) next.delete(index);
+      else next.add(index);
+      return next;
+    });
+  };
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -54,7 +116,7 @@ export function TaskForm({ onSubmit, onClose }: TaskFormProps) {
       .map((t) => t.trim())
       .filter(Boolean);
 
-    await onSubmit({
+    const newTask = await onSubmit({
       title: finalTitle,
       description: description.trim() || undefined,
       dueDate: dueDate ? new Date(dueDate).toISOString() : null,
@@ -64,33 +126,47 @@ export function TaskForm({ onSubmit, onClose }: TaskFormProps) {
       tagNames,
     });
 
+    if (newTask && onAddSubtask && selectedAiSubtasks.size > 0) {
+      const chosenSubtasks = aiSubtasks.filter((_, i) =>
+        selectedAiSubtasks.has(i),
+      );
+      for (const subtaskTitle of chosenSubtasks) {
+        await onAddSubtask(newTask.id, subtaskTitle);
+      }
+    }
+
     setSubmitting(false);
     onClose();
   };
 
+  const fieldClass =
+    "w-full rounded-xl border border-input bg-background px-4 py-3.5 text-base text-foreground outline-none ring-ring transition focus:ring-2";
+
   return (
     <div
-      className="fixed inset-0 z-50 flex items-end justify-center bg-black/40 backdrop-blur-sm md:items-center"
+      className="fixed inset-0 z-[100] flex items-end justify-center bg-black/50 backdrop-blur-sm md:items-center md:p-4"
       style={{ height: "100dvh" }}
     >
-      <div className="flex max-h-[88dvh] w-full max-w-md flex-col rounded-t-2xl border border-border bg-card shadow-lg md:max-h-[85vh] md:rounded-2xl">
-        {/* Header — stays fixed while form scrolls */}
-        <div className="flex shrink-0 items-center justify-between border-b border-border px-6 py-4">
-          <h2 className="text-lg font-semibold">New Task</h2>
+      <div className="flex h-[92dvh] w-full flex-col rounded-t-3xl bg-card shadow-2xl md:h-auto md:max-h-[85vh] md:max-w-lg md:rounded-2xl">
+        {/* Header */}
+        <div className="flex shrink-0 items-center justify-between border-b border-border px-5 py-4">
+          <h2 className="text-lg font-semibold text-foreground">New Task</h2>
           <button
             onClick={onClose}
-            className="rounded-full p-1 text-muted-foreground transition hover:bg-accent hover:text-foreground"
+            className="flex h-8 w-8 items-center justify-center rounded-full text-muted-foreground transition hover:bg-accent hover:text-foreground"
             aria-label="Close"
           >
             <X className="h-5 w-5" />
           </button>
         </div>
 
-        {/* Scrollable form body */}
+        {/* Scrollable body */}
         <form
+          id="task-form"
           onSubmit={handleSubmit}
-          className="flex-1 space-y-4 overflow-y-auto px-6 py-4"
+          className="flex-1 space-y-4 overflow-y-auto px-5 py-4"
         >
+          {/* Title */}
           <div>
             <label className="mb-1.5 block text-sm font-medium text-foreground">
               Title
@@ -102,7 +178,7 @@ export function TaskForm({ onSubmit, onClose }: TaskFormProps) {
               placeholder="Try: Call mom tomorrow 5pm"
               required
               autoFocus
-              className="w-full rounded-lg border border-input bg-background px-3.5 py-3 text-base outline-none ring-ring focus:ring-2"
+              className={fieldClass}
             />
 
             {parsed.date && parsed.matchedText && (
@@ -120,6 +196,7 @@ export function TaskForm({ onSubmit, onClose }: TaskFormProps) {
             )}
           </div>
 
+          {/* Description */}
           <div>
             <label className="mb-1.5 block text-sm font-medium text-foreground">
               Description
@@ -129,10 +206,11 @@ export function TaskForm({ onSubmit, onClose }: TaskFormProps) {
               onChange={(e) => setDescription(e.target.value)}
               placeholder="Optional details..."
               rows={2}
-              className="w-full resize-none rounded-lg border border-input bg-background px-3.5 py-3 text-base outline-none ring-ring focus:ring-2"
+              className={`${fieldClass} resize-none`}
             />
           </div>
 
+          {/* Due date */}
           <div>
             <label className="mb-1.5 block text-sm font-medium text-foreground">
               Due date
@@ -142,31 +220,74 @@ export function TaskForm({ onSubmit, onClose }: TaskFormProps) {
                 </span>
               )}
             </label>
-            <DateTimePicker
-              value={dueDate}
-              onChange={(newValue) => {
-                setDueDate(newValue);
-                setDueDateTouchedManually(true);
-              }}
-              placeholder="Pick date & time"
-            />
+            <div className={`${fieldClass} py-2`}>
+              <DateTimePicker
+                value={dueDate}
+                onChange={(newValue) => {
+                  setDueDate(newValue);
+                  setDueDateTouchedManually(true);
+                }}
+                placeholder="Pick date & time"
+                align="left"
+              />
+            </div>
           </div>
 
-          <div>
-            <label className="mb-1.5 block text-sm font-medium text-foreground">
-              Priority
-            </label>
-            <select
-              value={priority}
-              onChange={(e) => setPriority(e.target.value as Priority)}
-              className="w-full rounded-lg border border-input bg-background px-3.5 py-3 text-base outline-none ring-ring focus:ring-2"
-            >
-              <option value="low">Low</option>
-              <option value="medium">Medium</option>
-              <option value="high">High</option>
-            </select>
+          {/* Priority + Repeat side by side */}
+          <div className="grid grid-cols-2 gap-3">
+            <div>
+              <label className="mb-1.5 block text-sm font-medium text-foreground">
+                Priority
+              </label>
+              <div
+                className={`${fieldClass} flex items-center justify-between py-2`}
+              >
+                <CustomSelect
+                  value={priority}
+                  onChange={(v) => setPriority(v as Priority)}
+                  options={priorityOptions}
+                  fullWidth
+                />
+              </div>
+            </div>
+
+            <div>
+              <label className="mb-1.5 block text-sm font-medium text-foreground">
+                Repeat
+              </label>
+              <div
+                className={`${fieldClass} flex items-center justify-between py-2`}
+              >
+                {isRecurring ? (
+                  <CustomSelect
+                    value={recurrence}
+                    onChange={(v) => setRecurrence(v as Recurrence)}
+                    options={recurrenceOptions}
+                    fullWidth
+                  />
+                ) : (
+                  <span className="text-sm text-muted-foreground">Off</span>
+                )}
+                <button
+                  type="button"
+                  role="switch"
+                  aria-checked={isRecurring}
+                  onClick={() => setIsRecurring((prev) => !prev)}
+                  className={`relative h-5 w-9 shrink-0 rounded-full transition-colors ${
+                    isRecurring ? "bg-primary" : "bg-muted-foreground/25"
+                  }`}
+                >
+                  <span
+                    className={`absolute top-0.5 left-0.5 h-4 w-4 rounded-full bg-white shadow transition-transform ${
+                      isRecurring ? "translate-x-4" : "translate-x-0"
+                    }`}
+                  />
+                </button>
+              </div>
+            </div>
           </div>
 
+          {/* Tags */}
           <div>
             <label className="mb-1.5 block text-sm font-medium text-foreground">
               Tags (comma separated)
@@ -176,43 +297,83 @@ export function TaskForm({ onSubmit, onClose }: TaskFormProps) {
               value={tagInput}
               onChange={(e) => setTagInput(e.target.value)}
               placeholder="work, personal, urgent"
-              className="w-full rounded-lg border border-input bg-background px-3.5 py-3 text-base outline-none ring-ring focus:ring-2"
+              className={fieldClass}
             />
           </div>
 
-          <div className="flex items-center gap-2 py-1">
-            <input
-              type="checkbox"
-              id="recurring"
-              checked={isRecurring}
-              onChange={(e) => setIsRecurring(e.target.checked)}
-              className="h-5 w-5 shrink-0 rounded border-input"
-            />
-            <label htmlFor="recurring" className="text-sm text-foreground">
-              Repeat this task
-            </label>
+          {/* AI Task Breakdown */}
+          <div className="rounded-xl border border-dashed border-border p-3">
+            <button
+              type="button"
+              onClick={handleAiBreakdown}
+              disabled={aiLoading || !title.trim()}
+              className="flex w-full items-center justify-center gap-2 rounded-lg bg-accent px-4 py-3 text-sm font-medium text-accent-foreground transition hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-50"
+            >
+              {aiLoading ? (
+                <>
+                  <Loader2 className="h-4 w-4 animate-spin" />
+                  Breaking down task...
+                </>
+              ) : (
+                <>
+                  <Wand2 className="h-4 w-4" />
+                  Suggest subtasks with AI
+                </>
+              )}
+            </button>
 
-            {isRecurring && (
-              <select
-                value={recurrence}
-                onChange={(e) => setRecurrence(e.target.value as Recurrence)}
-                className="ml-auto rounded-lg border border-input bg-background px-2 py-1.5 text-sm outline-none"
-              >
-                <option value="daily">Daily</option>
-                <option value="weekly">Weekly</option>
-                <option value="monthly">Monthly</option>
-              </select>
+            {aiError && (
+              <p className="mt-2 text-xs text-destructive">{aiError}</p>
+            )}
+
+            {aiSubtasks.length > 0 && (
+              <div className="mt-3 space-y-1.5">
+                <p className="text-xs font-medium text-muted-foreground">
+                  Tap to include in your task:
+                </p>
+                {aiSubtasks.map((subtask, index) => {
+                  const isSelected = selectedAiSubtasks.has(index);
+                  return (
+                    <button
+                      key={index}
+                      type="button"
+                      onClick={() => toggleAiSubtask(index)}
+                      className={`flex w-full items-center gap-2 rounded-lg border px-3.5 py-2.5 text-left text-sm transition ${
+                        isSelected
+                          ? "border-primary/30 bg-primary/10 text-foreground"
+                          : "border-border bg-background text-muted-foreground"
+                      }`}
+                    >
+                      <span
+                        className={`flex h-4 w-4 shrink-0 items-center justify-center rounded border ${
+                          isSelected
+                            ? "border-primary bg-primary text-primary-foreground"
+                            : "border-muted-foreground/40"
+                        }`}
+                      >
+                        {isSelected && <Check className="h-3 w-3" />}
+                      </span>
+                      {subtask}
+                    </button>
+                  );
+                })}
+              </div>
             )}
           </div>
         </form>
 
-        {/* Footer — stays fixed above the keyboard, always reachable */}
-        <div className="shrink-0 border-t border-border px-6 py-4">
+        {/* Footer */}
+        <div
+          className="shrink-0 border-t border-border bg-card px-5 pt-3"
+          style={{
+            paddingBottom: "calc(env(safe-area-inset-bottom, 0px) + 0.75rem)",
+          }}
+        >
           <button
             type="submit"
-            onClick={handleSubmit}
+            form="task-form"
             disabled={submitting || !title.trim()}
-            className="w-full rounded-lg bg-primary px-4 py-3 text-sm font-medium text-primary-foreground transition hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-50"
+            className="w-full rounded-xl bg-primary px-4 py-3.5 text-sm font-semibold text-primary-foreground transition hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-50"
           >
             {submitting ? "Adding..." : "Add Task"}
           </button>

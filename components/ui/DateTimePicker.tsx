@@ -10,12 +10,14 @@ interface DateTimePickerProps {
   value: string; // "yyyy-MM-dd'T'HH:mm" or ""
   onChange: (value: string) => void;
   placeholder?: string;
+  align?: "left" | "right";
 }
 
 export function DateTimePicker({
   value,
   onChange,
   placeholder = "Pick a date & time",
+  align = "left",
 }: DateTimePickerProps) {
   const [open, setOpen] = useState(false);
   const containerRef = useRef<HTMLDivElement>(null);
@@ -25,7 +27,6 @@ export function DateTimePicker({
     selectedDate ? format(selectedDate, "HH:mm") : "09:00",
   );
 
-  // Close popover on outside click
   useEffect(() => {
     function handleClickOutside(e: MouseEvent) {
       if (
@@ -39,7 +40,6 @@ export function DateTimePicker({
     return () => document.removeEventListener("mousedown", handleClickOutside);
   }, []);
 
-  // Keep local time input in sync if value changes externally (e.g. smart date parsing)
   useEffect(() => {
     if (selectedDate) {
       setTimeInput(format(selectedDate, "HH:mm"));
@@ -77,19 +77,23 @@ export function DateTimePicker({
       <button
         type="button"
         onClick={() => setOpen((prev) => !prev)}
-        className="flex w-full items-center gap-2 rounded-lg border border-input bg-background px-3 py-2 text-left text-sm outline-none ring-ring transition focus:ring-2"
+        className={`flex w-full items-center gap-1.5 bg-transparent py-3.5 text-sm outline-none ${
+          align === "right"
+            ? "justify-end text-right"
+            : "justify-start text-left"
+        }`}
       >
-        <Calendar className="h-4 w-4 shrink-0 text-muted-foreground" />
+        {align === "left" && (
+          <Calendar className="h-4 w-4 shrink-0 text-muted-foreground" />
+        )}
         <span
           className={
             selectedDate
-              ? "flex-1 text-foreground"
-              : "flex-1 text-muted-foreground"
+              ? "truncate text-foreground"
+              : "truncate text-muted-foreground"
           }
         >
-          {selectedDate
-            ? format(selectedDate, "MMM d, yyyy 'at' h:mm a")
-            : placeholder}
+          {selectedDate ? format(selectedDate, "MMM d, h:mm a") : placeholder}
         </span>
         {selectedDate && (
           <span
@@ -104,7 +108,11 @@ export function DateTimePicker({
       </button>
 
       {open && (
-        <div className="absolute z-50 mt-2 w-[300px] rounded-xl border border-border bg-popover p-3 shadow-lg">
+        <div
+          className={`absolute z-[110] mt-2 w-[300px] rounded-xl border border-border bg-popover p-3 shadow-lg ${
+            align === "right" ? "right-0" : "left-0"
+          }`}
+        >
           <DayPicker
             mode="single"
             selected={selectedDate}
