@@ -27,7 +27,7 @@ export function CustomSelect({
   const selectedLabel = options.find((o) => o.value === value)?.label ?? "";
 
   useEffect(() => {
-    function handleClickOutside(e: MouseEvent) {
+    function handleClickOutside(e: MouseEvent | TouchEvent) {
       if (
         containerRef.current &&
         !containerRef.current.contains(e.target as Node)
@@ -35,8 +35,14 @@ export function CustomSelect({
         setOpen(false);
       }
     }
+    // "mousedown" alone can be unreliable on touch devices —
+    // add "touchstart" so tapping outside reliably closes the dropdown on mobile.
     document.addEventListener("mousedown", handleClickOutside);
-    return () => document.removeEventListener("mousedown", handleClickOutside);
+    document.addEventListener("touchstart", handleClickOutside);
+    return () => {
+      document.removeEventListener("mousedown", handleClickOutside);
+      document.removeEventListener("touchstart", handleClickOutside);
+    };
   }, []);
 
   return (
@@ -44,7 +50,7 @@ export function CustomSelect({
       <button
         type="button"
         onClick={() => setOpen((prev) => !prev)}
-        className={`flex items-center gap-1 text-sm font-medium text-foreground ${
+        className={`flex items-center gap-1 rounded-md text-sm font-medium text-foreground transition active:opacity-60 ${
           fullWidth ? "w-full justify-between" : ""
         }`}
       >
@@ -68,10 +74,10 @@ export function CustomSelect({
                   onChange(option.value);
                   setOpen(false);
                 }}
-                className={`flex w-full items-center justify-between px-3 py-2.5 text-left text-sm transition ${
+                className={`flex w-full items-center justify-between px-3 py-2.5 text-left text-sm transition active:scale-[0.98] ${
                   isSelected
-                    ? "bg-accent text-foreground"
-                    : "text-foreground hover:bg-accent/50"
+                    ? "bg-accent text-foreground active:bg-accent/70"
+                    : "text-foreground hover:bg-accent/50 active:bg-accent/70"
                 }`}
               >
                 {option.label}

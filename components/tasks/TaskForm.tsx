@@ -153,7 +153,7 @@ export function TaskForm({ onSubmit, onAddSubtask, onClose }: TaskFormProps) {
           <h2 className="text-lg font-semibold text-foreground">New Task</h2>
           <button
             onClick={onClose}
-            className="flex h-8 w-8 items-center justify-center rounded-full text-muted-foreground transition hover:bg-accent hover:text-foreground"
+            className="flex h-8 w-8 items-center justify-center rounded-full text-muted-foreground transition hover:bg-accent hover:text-foreground active:scale-90 active:bg-accent"
             aria-label="Close"
           >
             <X className="h-5 w-5" />
@@ -273,7 +273,7 @@ export function TaskForm({ onSubmit, onAddSubtask, onClose }: TaskFormProps) {
                   role="switch"
                   aria-checked={isRecurring}
                   onClick={() => setIsRecurring((prev) => !prev)}
-                  className={`relative h-5 w-9 shrink-0 rounded-full transition-colors ${
+                  className={`relative h-5 w-9 shrink-0 rounded-full transition-colors active:scale-95 ${
                     isRecurring ? "bg-primary" : "bg-muted-foreground/25"
                   }`}
                 >
@@ -307,7 +307,7 @@ export function TaskForm({ onSubmit, onAddSubtask, onClose }: TaskFormProps) {
               type="button"
               onClick={handleAiBreakdown}
               disabled={aiLoading || !title.trim()}
-              className="flex w-full items-center justify-center gap-2 rounded-lg bg-accent px-4 py-3 text-sm font-medium text-accent-foreground transition hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-50"
+              className="flex w-full items-center justify-center gap-2 rounded-lg bg-accent px-4 py-3 text-sm font-medium text-accent-foreground transition hover:opacity-90 active:scale-[0.98] active:opacity-80 disabled:cursor-not-allowed disabled:opacity-50 disabled:active:scale-100"
             >
               {aiLoading ? (
                 <>
@@ -338,14 +338,14 @@ export function TaskForm({ onSubmit, onAddSubtask, onClose }: TaskFormProps) {
                       key={index}
                       type="button"
                       onClick={() => toggleAiSubtask(index)}
-                      className={`flex w-full items-center gap-2 rounded-lg border px-3.5 py-2.5 text-left text-sm transition ${
+                      className={`flex w-full items-center gap-2 rounded-lg border px-3.5 py-2.5 text-left text-sm transition active:scale-[0.98] ${
                         isSelected
-                          ? "border-primary/30 bg-primary/10 text-foreground"
-                          : "border-border bg-background text-muted-foreground"
+                          ? "border-primary/30 bg-primary/10 text-foreground active:bg-primary/20"
+                          : "border-border bg-background text-muted-foreground active:bg-accent"
                       }`}
                     >
                       <span
-                        className={`flex h-4 w-4 shrink-0 items-center justify-center rounded border ${
+                        className={`flex h-4 w-4 shrink-0 items-center justify-center rounded border transition-colors ${
                           isSelected
                             ? "border-primary bg-primary text-primary-foreground"
                             : "border-muted-foreground/40"
@@ -373,7 +373,7 @@ export function TaskForm({ onSubmit, onAddSubtask, onClose }: TaskFormProps) {
             type="submit"
             form="task-form"
             disabled={submitting || !title.trim()}
-            className="w-full rounded-xl bg-primary px-4 py-3.5 text-sm font-semibold text-primary-foreground transition hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-50"
+            className="w-full rounded-xl bg-primary px-4 py-3.5 text-sm font-semibold text-primary-foreground transition hover:opacity-90 active:scale-[0.98] active:opacity-80 disabled:cursor-not-allowed disabled:opacity-50 disabled:active:scale-100"
           >
             {submitting ? "Adding..." : "Add Task"}
           </button>

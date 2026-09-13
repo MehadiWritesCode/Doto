@@ -52,10 +52,10 @@ export function TaskItem({
         <button
           onClick={() => onToggleComplete(task)}
           aria-label={task.completed ? "Mark incomplete" : "Mark complete"}
-          className={`mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full border-2 transition-colors ${
+          className={`mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full border-2 transition-colors active:scale-90 ${
             task.completed
-              ? "border-primary bg-primary text-primary-foreground"
-              : "border-muted-foreground/40 hover:border-primary"
+              ? "border-primary bg-primary text-primary-foreground active:bg-primary/80"
+              : "border-muted-foreground/40 hover:border-primary active:border-primary active:bg-primary/10"
           }`}
         >
           {task.completed && <Check className="h-3 w-3" />}
@@ -107,7 +107,7 @@ export function TaskItem({
         <div className="flex shrink-0 items-center gap-1">
           <button
             onClick={() => setExpanded((prev) => !prev)}
-            className="rounded-full p-1.5 text-muted-foreground transition hover:bg-accent hover:text-foreground"
+            className="rounded-full p-1.5 text-muted-foreground transition hover:bg-accent hover:text-foreground active:scale-90 active:bg-accent active:text-foreground"
             aria-label="Toggle subtasks"
           >
             {expanded ? (
@@ -118,7 +118,7 @@ export function TaskItem({
           </button>
           <button
             onClick={() => onDelete(task.id)}
-            className="rounded-full p-1.5 text-muted-foreground transition hover:bg-destructive/10 hover:text-destructive"
+            className="rounded-full p-1.5 text-muted-foreground transition hover:bg-destructive/10 hover:text-destructive active:scale-90 active:bg-destructive/10 active:text-destructive"
             aria-label="Delete task"
           >
             <Trash2 className="h-4 w-4" />
@@ -132,7 +132,7 @@ export function TaskItem({
             <button
               key={subtask.id}
               onClick={() => onToggleSubtask(subtask)}
-              className="flex w-full items-center gap-2 text-left text-sm"
+              className="flex w-full items-center gap-2 rounded-lg px-1.5 py-1 text-left text-sm transition active:scale-[0.98] active:bg-accent"
             >
               {subtask.completed ? (
                 <Check className="h-3.5 w-3.5 shrink-0 text-primary" />

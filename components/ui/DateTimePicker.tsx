@@ -28,7 +28,7 @@ export function DateTimePicker({
   );
 
   useEffect(() => {
-    function handleClickOutside(e: MouseEvent) {
+    function handleClickOutside(e: MouseEvent | TouchEvent) {
       if (
         containerRef.current &&
         !containerRef.current.contains(e.target as Node)
@@ -36,8 +36,14 @@ export function DateTimePicker({
         setOpen(false);
       }
     }
+    // "mousedown" alone can behave inconsistently on touch devices —
+    // listen for touchstart too so tapping outside reliably closes the picker on mobile.
     document.addEventListener("mousedown", handleClickOutside);
-    return () => document.removeEventListener("mousedown", handleClickOutside);
+    document.addEventListener("touchstart", handleClickOutside);
+    return () => {
+      document.removeEventListener("mousedown", handleClickOutside);
+      document.removeEventListener("touchstart", handleClickOutside);
+    };
   }, []);
 
   useEffect(() => {
@@ -66,46 +72,51 @@ export function DateTimePicker({
     }
   };
 
-  const handleClear = (e: React.MouseEvent) => {
-    e.stopPropagation();
+  const handleClear = () => {
     onChange("");
     setOpen(false);
   };
 
   return (
     <div className="relative" ref={containerRef}>
-      <button
-        type="button"
-        onClick={() => setOpen((prev) => !prev)}
-        className={`flex w-full items-center gap-1.5 bg-transparent py-3.5 text-sm outline-none ${
-          align === "right"
-            ? "justify-end text-right"
-            : "justify-start text-left"
+      <div
+        className={`flex w-full items-center gap-1.5 py-3.5 text-sm ${
+          align === "right" ? "justify-end" : "justify-start"
         }`}
       >
         {align === "left" && (
           <Calendar className="h-4 w-4 shrink-0 text-muted-foreground" />
         )}
-        <span
-          className={
-            selectedDate
-              ? "truncate text-foreground"
-              : "truncate text-muted-foreground"
-          }
+
+        <button
+          type="button"
+          onClick={() => setOpen((prev) => !prev)}
+          className={`min-w-0 flex-1 truncate bg-transparent outline-none active:opacity-60 ${
+            align === "right" ? "text-right" : "text-left"
+          }`}
         >
-          {selectedDate ? format(selectedDate, "MMM d, h:mm a") : placeholder}
-        </span>
-        {selectedDate && (
           <span
-            role="button"
+            className={
+              selectedDate
+                ? "truncate text-foreground"
+                : "truncate text-muted-foreground"
+            }
+          >
+            {selectedDate ? format(selectedDate, "MMM d, h:mm a") : placeholder}
+          </span>
+        </button>
+
+        {selectedDate && (
+          <button
+            type="button"
             onClick={handleClear}
-            className="shrink-0 rounded-full p-0.5 text-muted-foreground transition hover:bg-accent hover:text-foreground"
+            className="shrink-0 rounded-full p-1 text-muted-foreground transition hover:bg-accent hover:text-foreground active:scale-90 active:bg-accent active:text-foreground"
             aria-label="Clear date"
           >
             <X className="h-3.5 w-3.5" />
-          </span>
+          </button>
         )}
-      </button>
+      </div>
 
       {open && (
         <div
@@ -125,9 +136,9 @@ export function DateTimePicker({
                 "flex justify-center pt-1 relative items-center text-sm font-medium text-foreground",
               nav: "flex items-center justify-between absolute inset-x-0 top-0",
               button_previous:
-                "h-7 w-7 flex items-center justify-center rounded-md text-muted-foreground hover:bg-accent hover:text-foreground transition",
+                "h-7 w-7 flex items-center justify-center rounded-md text-muted-foreground hover:bg-accent hover:text-foreground active:scale-90 active:bg-accent transition",
               button_next:
-                "h-7 w-7 flex items-center justify-center rounded-md text-muted-foreground hover:bg-accent hover:text-foreground transition",
+                "h-7 w-7 flex items-center justify-center rounded-md text-muted-foreground hover:bg-accent hover:text-foreground active:scale-90 active:bg-accent transition",
               month_grid: "w-full border-collapse",
               weekdays: "flex",
               weekday:
@@ -135,9 +146,9 @@ export function DateTimePicker({
               week: "flex w-full mt-1",
               day: "h-9 w-9 text-center text-sm p-0 relative",
               day_button:
-                "h-9 w-9 rounded-md font-normal text-foreground hover:bg-accent transition flex items-center justify-center",
+                "h-9 w-9 rounded-md font-normal text-foreground hover:bg-accent active:scale-90 active:bg-accent transition flex items-center justify-center",
               selected:
-                "[&>button]:bg-primary [&>button]:text-primary-foreground [&>button]:hover:bg-primary [&>button]:hover:opacity-90",
+                "[&>button]:bg-primary [&>button]:text-primary-foreground [&>button]:hover:bg-primary [&>button]:hover:opacity-90 [&>button]:active:opacity-80",
               today: "[&>button]:border [&>button]:border-primary/50",
               outside: "text-muted-foreground opacity-40",
               disabled: "text-muted-foreground opacity-30",
@@ -155,7 +166,7 @@ export function DateTimePicker({
             <button
               type="button"
               onClick={() => setOpen(false)}
-              className="rounded-md bg-primary px-3 py-1.5 text-xs font-medium text-primary-foreground transition hover:opacity-90"
+              className="rounded-md bg-primary px-3 py-1.5 text-xs font-medium text-primary-foreground transition hover:opacity-90 active:scale-95 active:opacity-80"
             >
               Done
             </button>

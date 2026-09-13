@@ -8,7 +8,6 @@ export function ThemeToggle() {
   const { theme, setTheme } = useTheme();
   const [mounted, setMounted] = React.useState(false);
 
-  // Avoid hydration mismatch — theme is only known on the client
   React.useEffect(() => {
     setMounted(true);
   }, []);
@@ -30,16 +29,17 @@ export function ThemeToggle() {
         return (
           <button
             key={value}
+            type="button"
             onClick={() => setTheme(value)}
             aria-label={`Switch to ${label} theme`}
             aria-pressed={isActive}
-            className={`relative flex h-7 w-7 items-center justify-center rounded-full transition-colors ${
+            className={`relative flex h-8 w-8 items-center justify-center rounded-full transition-all active:scale-90 ${
               isActive
-                ? "bg-background text-foreground shadow-sm"
-                : "text-muted-foreground hover:text-foreground"
+                ? "bg-primary text-primary-foreground shadow-sm"
+                : "text-muted-foreground hover:bg-accent hover:text-foreground"
             }`}
           >
-            <Icon className="h-4 w-4" />
+            <Icon className="h-4 w-4" strokeWidth={isActive ? 2.5 : 2} />
           </button>
         );
       })}

@@ -108,4 +108,14 @@
     background-color: hsl(var(--background));
     color: hsl(var(--foreground));
   }
+
+  button,
+  a,
+  [role="button"],
+  [role="switch"],
+  input[type="checkbox"],
+  input[type="radio"] {
+    -webkit-tap-highlight-color: transparent;
+    touch-action: manipulation;
+  }
 }

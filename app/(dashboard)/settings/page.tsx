@@ -48,10 +48,10 @@ export default function SettingsPage() {
           aria-label="Toggle push notifications"
           onClick={handleToggle}
           disabled={loading || initializing || permission === "unsupported"}
-          className={`group relative flex w-full items-center gap-4 overflow-hidden rounded-2xl border p-5 text-left transition-all duration-300 disabled:cursor-not-allowed disabled:opacity-60 ${
+          className={`group relative flex w-full items-center gap-4 overflow-hidden rounded-2xl border p-5 text-left transition-all duration-300 active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-60 disabled:active:scale-100 ${
             subscribed
-              ? "border-primary/30 bg-gradient-to-br from-primary/10 via-primary/5 to-transparent"
-              : "border-border bg-card hover:border-primary/20 hover:bg-accent/40"
+              ? "border-primary/30 bg-gradient-to-br from-primary/10 via-primary/5 to-transparent active:from-primary/15 active:via-primary/10"
+              : "border-border bg-card hover:border-primary/20 hover:bg-accent/40 active:border-primary/20 active:bg-accent/40"
           }`}
         >
           {/* Icon */}

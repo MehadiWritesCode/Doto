@@ -45,10 +45,10 @@ export function SortableTaskItem({
         <button
           type="button"
           onClick={() => onToggleSelect(task.id)}
-          className={`mt-4 flex h-5 w-5 shrink-0 items-center justify-center rounded border-2 transition-colors ${
+          className={`mt-4 flex h-5 w-5 shrink-0 items-center justify-center rounded border-2 transition-colors active:scale-90 ${
             selected
-              ? "border-primary bg-primary"
-              : "border-muted-foreground/40"
+              ? "border-primary bg-primary active:bg-primary/80"
+              : "border-muted-foreground/40 active:border-primary active:bg-primary/10"
           }`}
           aria-label={selected ? "Deselect task" : "Select task"}
         >
@@ -69,7 +69,7 @@ export function SortableTaskItem({
           {...attributes}
           {...listeners}
           type="button"
-          className="mt-4 shrink-0 cursor-grab touch-none text-muted-foreground/40 transition hover:text-muted-foreground active:cursor-grabbing"
+          className="mt-4 shrink-0 cursor-grab touch-none rounded p-1 -m-1 text-muted-foreground/40 transition hover:text-muted-foreground active:scale-90 active:cursor-grabbing active:text-primary active:bg-accent"
           aria-label="Drag to reorder"
         >
           <GripVertical className="h-4 w-4" />
