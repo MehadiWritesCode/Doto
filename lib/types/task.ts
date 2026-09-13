@@ -56,3 +56,6 @@ export interface TaskFilters {
   tagId: string | "all";
   search: string;
 }
+
+export type TaskReminder = Database["public"]["Tables"]["task_reminders"]["Row"];
+export type TaskReminderInsert = Database["public"]["Tables"]["task_reminders"]["Insert"];

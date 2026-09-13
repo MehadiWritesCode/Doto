@@ -41,6 +41,7 @@ export function TaskList() {
     reorderTasks,
     bulkComplete,
     bulkDelete,
+    addReminders,
   } = useTasks();
 
   const [showForm, setShowForm] = useState(false);
@@ -254,6 +255,7 @@ export function TaskList() {
         <TaskForm
           onSubmit={addTask}
           onAddSubtask={addSubtask}
+          onAddReminders={addReminders}
           onClose={() => setShowForm(false)}
         />
       )}

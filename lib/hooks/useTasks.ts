@@ -377,6 +377,34 @@ export function useTasks() {
     [supabase, fetchTasks],
   );
 
+    const addReminders = useCallback(
+    async (taskId: string, remindAtList: string[]) => {
+      const {
+        data: { user },
+      } = await supabase.auth.getUser();
+
+      if (!user || remindAtList.length === 0) return false;
+
+      const rows = remindAtList.map((remindAt) => ({
+        task_id: taskId,
+        user_id: user.id,
+        remind_at: remindAt,
+      }));
+
+      const { error: insertError } = await supabase
+        .from("task_reminders")
+        .insert(rows);
+
+      if (insertError) {
+        console.error("addReminders error:", insertError);
+        return false;
+      }
+
+      return true;
+    },
+    [supabase]
+  );
+
   return {
     tasks,
     loading,
@@ -393,5 +421,6 @@ export function useTasks() {
     bulkComplete,
     bulkDelete,
     softDeleteTask,
+    addReminders,
   };
 }

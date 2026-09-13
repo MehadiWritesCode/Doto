@@ -7,11 +7,13 @@ import type { TaskFormValues, Priority, Recurrence } from "@/lib/types/task";
 import { parseNaturalDate } from "@/lib/utils/parseNaturalDate";
 import { DateTimePicker } from "@/components/ui/DateTimePicker";
 import { CustomSelect } from "@/components/ui/CustomSelect";
+import { Bell, Plus, Trash2 } from "lucide-react";
 
 interface TaskFormProps {
   onSubmit: (values: TaskFormValues) => Promise<{ id: string } | null>;
   onAddSubtask?: (taskId: string, title: string) => Promise<unknown>;
   onClose: () => void;
+  onAddReminders?: (taskId: string, remindAtList: string[]) => Promise<unknown>;
 }
 
 const priorityOptions = [
@@ -26,7 +28,12 @@ const recurrenceOptions = [
   { value: "monthly", label: "Monthly" },
 ];
 
-export function TaskForm({ onSubmit, onAddSubtask, onClose }: TaskFormProps) {
+export function TaskForm({
+  onSubmit,
+  onAddSubtask,
+  onClose,
+  onAddReminders,
+}: TaskFormProps) {
   const [title, setTitle] = useState("");
   const [description, setDescription] = useState("");
   const [dueDate, setDueDate] = useState("");
@@ -43,6 +50,7 @@ export function TaskForm({ onSubmit, onAddSubtask, onClose }: TaskFormProps) {
   const [selectedAiSubtasks, setSelectedAiSubtasks] = useState<Set<number>>(
     new Set(),
   );
+  const [reminders, setReminders] = useState<string[]>([]);
 
   const parsed = useMemo(() => parseNaturalDate(title), [title]);
 
@@ -134,9 +142,39 @@ export function TaskForm({ onSubmit, onAddSubtask, onClose }: TaskFormProps) {
         await onAddSubtask(newTask.id, subtaskTitle);
       }
     }
+    if (newTask && onAddReminders) {
+      const validReminders = reminders.filter((r) => r !== "");
+      if (validReminders.length > 0) {
+        await onAddReminders(
+          newTask.id,
+          validReminders.map((r) => new Date(r).toISOString()),
+        );
+      }
+    }
 
     setSubmitting(false);
     onClose();
+  };
+
+  const addReminderSlot = () => {
+    setReminders((prev) => [...prev, ""]);
+  };
+
+  const updateReminder = (index: number, value: string) => {
+    setReminders((prev) => prev.map((r, i) => (i === index ? value : r)));
+  };
+
+  const removeReminder = (index: number) => {
+    setReminders((prev) => prev.filter((_, i) => i !== index));
+  };
+
+  // Quick presets — only usable when a due date is set
+  const addPresetReminder = (offsetMinutes: number) => {
+    if (!dueDate) return;
+    const due = new Date(dueDate);
+    const remindTime = new Date(due.getTime() - offsetMinutes * 60000);
+    const iso = format(remindTime, "yyyy-MM-dd'T'HH:mm");
+    setReminders((prev) => [...prev, iso]);
   };
 
   const fieldClass =
@@ -231,6 +269,83 @@ export function TaskForm({ onSubmit, onAddSubtask, onClose }: TaskFormProps) {
                 align="left"
               />
             </div>
+          </div>
+
+          {/* Custom Reminders */}
+          <div>
+            <div className="mb-1.5 flex items-center justify-between">
+              <label className="text-sm font-medium text-foreground">
+                Reminders
+              </label>
+              <button
+                type="button"
+                onClick={addReminderSlot}
+                className="flex items-center gap-1 text-xs font-medium text-primary transition active:scale-95"
+              >
+                <Plus className="h-3.5 w-3.5" />
+                Add
+              </button>
+            </div>
+
+            {dueDate && (
+              <div className="mb-2 flex flex-wrap gap-1.5">
+                <button
+                  type="button"
+                  onClick={() => addPresetReminder(60)}
+                  className="rounded-full border border-border px-2.5 py-1 text-xs text-muted-foreground transition active:scale-95 active:bg-accent"
+                >
+                  1 hr before
+                </button>
+                <button
+                  type="button"
+                  onClick={() => addPresetReminder(24 * 60)}
+                  className="rounded-full border border-border px-2.5 py-1 text-xs text-muted-foreground transition active:scale-95 active:bg-accent"
+                >
+                  1 day before
+                </button>
+                <button
+                  type="button"
+                  onClick={() => addPresetReminder(2 * 24 * 60)}
+                  className="rounded-full border border-border px-2.5 py-1 text-xs text-muted-foreground transition active:scale-95 active:bg-accent"
+                >
+                  2 days before
+                </button>
+              </div>
+            )}
+
+            {reminders.length === 0 ? (
+              <p className="text-xs text-muted-foreground">
+                No reminders set. Tap &ldquo;Add&rdquo; for a custom time, or
+                use a preset above.
+              </p>
+            ) : (
+              <div className="space-y-2">
+                {reminders.map((reminder, index) => (
+                  <div
+                    key={index}
+                    className={`${fieldClass} flex items-center gap-2 py-2`}
+                  >
+                    <Bell className="h-4 w-4 shrink-0 text-muted-foreground" />
+                    <div className="flex-1">
+                      <DateTimePicker
+                        value={reminder}
+                        onChange={(v) => updateReminder(index, v)}
+                        placeholder="Pick reminder time"
+                        align="left"
+                      />
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => removeReminder(index)}
+                      className="shrink-0 rounded-full p-1 text-muted-foreground transition active:scale-95 active:bg-destructive/10 active:text-destructive"
+                      aria-label="Remove reminder"
+                    >
+                      <Trash2 className="h-3.5 w-3.5" />
+                    </button>
+                  </div>
+                ))}
+              </div>
+            )}
           </div>
 
           {/* Priority + Repeat side by side */}
