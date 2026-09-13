@@ -2,12 +2,19 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { ListTodo, BarChart3, Settings, CheckSquare } from "lucide-react";
+import {
+  ListTodo,
+  BarChart3,
+  Settings,
+  CheckSquare,
+  CalendarClock,
+} from "lucide-react";
 import { ThemeToggle } from "@/components/theme/theme-toggle";
 
 const navItems = [
   { href: "/tasks", label: "Tasks", icon: ListTodo },
   { href: "/analytics", label: "Analytics", icon: BarChart3 },
+  { href: "/routine", label: "Routine", icon: CalendarClock },
   { href: "/settings", label: "Settings", icon: Settings },
 ];
 
