@@ -1,175 +1,175 @@
 # Doto — Smart Todo PWA
 
-> **Note for Claude / future contributor:** This README is the single source of truth for this project. Read it fully before making changes. It documents the tech stack, folder structure, what's already done, and the exact order to build the remaining features. Follow the phase order — later phases depend on earlier ones (e.g., push notifications need auth + tasks table to exist first).
+A personal smart todo app built with Next.js and Supabase. It has task management with subtasks and drag-and-drop ordering, natural-language due dates, an AI assistant that can manage your tasks and class routine from chat, push-notification reminders, and an installable PWA with light and dark themes.
 
-## Project Summary
+## Features
 
-A personal Smart Todo App built as an installable PWA with push notifications, AI-assisted task features, and a polished responsive UI with theme toggle.
+- 🔐 **Google Sign-In** with Supabase Auth, and route protection on every page
+- ✅ **Tasks** with title, description, due date, priority (low / medium / high), tags and a completed toggle
+- 🧩 **Subtasks** (checklist inside each task)
+- 🗣️ **Natural-language dates** — type "Call mom tomorrow 5pm" and the due date is filled in for you (`chrono-node`)
+- 🤖 **AI subtask suggestions** — one click breaks a task into 3–6 steps (Groq, Llama 3.3 70B)
+- 💬 **AI assistant chat** — add, list and delete tasks and class routine slots by chatting (English, Bangla or Banglish)
+- ↕️ **Drag-and-drop** task ordering, **bulk select** with bulk complete / delete
+- 🗓️ **Calendar view** with a dot on every day that has tasks
+- ⏰ **Reminders** per task (custom times or 1 hour / 1 day / 2 days before due)
+- 🔔 **Web Push notifications** — task reminders and a daily digest of tasks due today
+- ⚡ **Auto-prioritize** — an Edge Function (run it on a schedule) raises the priority of tasks that are due soon
+- 🔄 **Realtime sync** — tasks, subtasks and routine update live across devices
+- 🏫 **Class routine** — weekly class schedule grouped by course
+- 📊 **Analytics** — completion rate, current streak, last 7 days chart, priority breakdown
+- 🌗 **Light / dark / system theme**
+- 📱 **Installable PWA** (Serwist) with an offline fallback page
+- 📲 **Responsive layout** — sidebar on desktop, bottom navigation on mobile
 
-## Tech Stack
+## How it works
 
-| Layer                         | Choice                                                                         |
-| ----------------------------- | ------------------------------------------------------------------------------ |
-| Framework                     | Next.js (App Router, **no `src/` folder** — routes start directly from `app/`) |
-| Language                      | TypeScript                                                                     |
-| Styling                       | Tailwind CSS                                                                   |
-| Backend / DB / Auth           | Supabase (Postgres + Auth + Realtime + Edge Functions)                         |
-| Theme toggle                  | `next-themes`                                                                  |
-| Animation                     | Framer Motion                                                                  |
-| Icons                         | `lucide-react`                                                                 |
-| Natural language date parsing | `chrono-node`                                                                  |
-| Command palette               | `cmdk`                                                                         |
-| Charts (analytics)            | `recharts`                                                                     |
-| PWA                           | `next-pwa` + manual service worker for push                                    |
-| Push notifications            | Web Push API + VAPID keys + Supabase Edge Function (cron-triggered)            |
+1. **Sign in with Google.** Supabase creates a session stored in cookies. `proxy.ts` refreshes the session on every request and sends signed-out visitors to `/login`.
+2. **Use the app.** Pages talk to Supabase directly from the browser (hooks in `lib/hooks/`). Every row has a `user_id`, and the app relies on Row Level Security so each user only sees their own data.
+3. **Ask the AI.** The chat and subtask routes (`app/api/ai/`) call Groq. The chat route can run tools (add / list / delete tasks and routine) using the signed-in user's own session.
+4. **Get notified.** Supabase Edge Functions (`supabase/functions/`) read due reminders and tasks and send Web Push messages. The service worker (`app/sw.ts`) shows them.
 
-## Folder Structure (current)
+## Tech stack
+
+| Layer                | Technology                                                           |
+| -------------------- | -------------------------------------------------------------------- |
+| Framework            | Next.js 16 (App Router, **no `src/` folder**), React 19, TypeScript  |
+| Styling              | Tailwind CSS 4 (CSS variables for light and dark theme)              |
+| Auth                 | Supabase Auth (Google OAuth) via `@supabase/ssr`                     |
+| Database / Realtime  | Supabase (PostgreSQL + Realtime)                                     |
+| Scheduled jobs       | Supabase Edge Functions (Deno)                                       |
+| AI                   | Groq SDK (`llama-3.3-70b-versatile`)                                 |
+| Date parsing         | `chrono-node`                                                        |
+| Dates / calendar     | `date-fns`, `react-day-picker`                                       |
+| Drag and drop        | `@dnd-kit/core`, `@dnd-kit/sortable`                                 |
+| Charts               | `recharts`                                                           |
+| Theme                | `next-themes`                                                        |
+| Icons                | `lucide-react`                                                       |
+| PWA / service worker | Serwist (`@serwist/next`, `serwist`)                                 |
+| Push notifications   | Web Push API with VAPID keys (`web-push` inside the Edge Functions)  |
+
+## Project structure
 
 ```
-smartodo/  (package name: doto)
-├── app/
-│   ├── (auth)/
-│   │   ├── login/
-│   │   └── register/
-│   ├── (dashboard)/
-│   │   ├── tasks/
-│   │   ├── analytics/
-│   │   └── settings/
-│   ├── api/
-│   │   ├── push/
-│   │   │   ├── subscribe/
-│   │   │   └── send/
-│   │   └── tasks/
-│   ├── layout.tsx
-│   ├── page.tsx
-│   └── globals.css
-├── components/
-│   ├── ui/
-│   ├── tasks/
-│   ├── layout/
-│   ├── theme/
-│   │   ├── theme-provider.tsx
-│   │   └── theme-toggle.tsx
-│   └── notifications/
-├── lib/
-│   ├── supabase/
-│   │   ├── client.ts        ✅ done
-│   │   ├── server.ts        ✅ done
-│   │   └── middleware.ts    ✅ done
-│   ├── hooks/
-│   │   ├── useTasks.ts
-│   │   └── usePushNotification.ts
-│   ├── utils/
-│   └── types/
-│       └── task.ts
-├── public/
-│   ├── icons/
-│   ├── manifest.json
-│   └── sw.js
-├── middleware.ts             ✅ done (root, calls lib/supabase/middleware.ts)
-├── .env.local                ✅ created (keys to be filled by user)
-├── tailwind.config.ts
-├── next.config.mjs
-└── package.json
+app/
+├── (auth)/login/              # Google sign-in page
+├── (dashboard)/
+│   ├── layout.tsx             # Sidebar, Header, BottomNav, ChatAssistant
+│   ├── tasks/                 # Task list and calendar view
+│   ├── routine/               # Weekly class routine
+│   ├── analytics/             # Charts and stats
+│   └── settings/              # Push notification toggle
+├── api/ai/
+│   ├── breakdown/route.ts     # Task → subtasks (Groq)
+│   └── chat/route.ts          # AI assistant with tool calling (Groq)
+├── auth/callback/route.ts     # OAuth callback
+├── offline/page.tsx           # Offline fallback page
+├── layout.tsx                 # Root layout, fonts, theme provider, metadata
+├── page.tsx                   # Redirects to /tasks or /login
+├── sw.ts                      # Service worker source (Serwist + push)
+├── error.tsx, not-found.tsx, globals.css, favicon.ico
+components/
+├── chat/                      # ChatAssistant (floating AI chat)
+├── layout/                    # Sidebar, BottomNav, Header
+├── notifications/             # Toast
+├── routine/                   # RoutineForm
+├── tasks/                     # TaskList, TaskItem, SortableTaskItem, TaskForm, CalendarView
+├── theme/                     # theme-provider, theme-toggle
+└── ui/                        # CustomSelect, DateTimePicker
+lib/
+├── hooks/                     # useTasks, useRoutine, useAnalytics, usePushNotification, useToast
+├── supabase/                  # client.ts, server.ts, middleware.ts (updateSession)
+├── types/                     # task.ts, routine.ts
+└── utils/                     # parseNaturalDate.ts
+types/
+└── database.types.ts          # Generated Supabase types
+supabase/
+├── config.toml
+└── functions/
+    ├── send-reminders/        # Sends due task reminders
+    ├── daily-digest/          # Morning summary of tasks due today
+    └── auto-prioritize/       # Raises priority of tasks due soon
+public/
+├── icons/                     # PWA icons (192, 512, maskable)
+├── apple-touch-icon.png, favicon-16x16.png, favicon-32x32.png
+├── manifest.json              # PWA manifest
+└── sw.js                      # Generated by Serwist at build (git-ignored)
+proxy.ts                       # Session refresh + route protection (runs on every request)
+z_docs/                        # Detailed documentation
 ```
 
-## Progress So Far ✅
+## Getting started
 
-1. Project scaffolded: `npx create-next-app@latest smartodo --typescript --tailwind --eslint --app --no-src-dir --import-alias "@/*"`
-2. Packages installed: `@supabase/supabase-js`, `@supabase/ssr`, `next-themes`, `framer-motion`, `lucide-react`, `chrono-node`, `date-fns`, `next-pwa`, `cmdk`, `recharts`, `clsx`, `tailwind-merge`
-3. Folder structure created under `app/`, `components/`, `lib/`, `public/`
-4. Supabase client setup complete:
-   - `lib/supabase/client.ts` — browser client (Client Components)
-   - `lib/supabase/server.ts` — server client (Server Components / Route Handlers), uses `await cookies()` (Next.js 15+ async cookies)
-   - `lib/supabase/middleware.ts` — `updateSession()` helper that refreshes auth session on every request and redirects unauthenticated users to `/login`
-   - `middleware.ts` (root) — calls `updateSession()`, matcher excludes static/image assets
-5. `.env.local` created with `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_ANON_KEY` placeholders (user fills in from Supabase dashboard)
+### 1. Install
 
-## What's NOT Done Yet — Build in This Order
+```bash
+npm install
+```
 
-The order below matters. Each phase depends on the previous one being functional.
+Node.js 20.9 or newer is needed (Next.js 16).
 
-### Phase 1 — Database Schema (do this first, nothing else works without it)
+### 2. Set up Supabase
 
-- [ ] Create Supabase tables via SQL editor: `tasks`, `subtasks`, `tags`, `task_tags` (join table), `push_subscriptions`
-- [ ] Enable Row Level Security (RLS) on every table
-- [ ] Write RLS policies: users can only `select`/`insert`/`update`/`delete` rows where `user_id = auth.uid()`
-- [ ] Add indexes on `user_id`, `due_date`, `completed`
-- [ ] Define matching TypeScript types in `lib/types/task.ts`
+1. Create a project at [supabase.com](https://supabase.com).
+2. Create the tables listed in [z_docs/architecture/database.md](./z_docs/architecture/database.md) and turn on Row Level Security with a "user can only access their own rows" policy on each one. The SQL file is not included in this repo.
+3. Enable **Realtime** for `tasks`, `subtasks` and `class_routine`.
+4. Enable Google under **Authentication → Providers → Google**.
+5. Add your site URL and `/auth/callback` to the allowed redirect URLs (for local work: `http://localhost:3000/auth/callback`).
 
-### Phase 2 — Auth Pages
+### 3. Environment variables
 
-- [ ] `app/(auth)/login/page.tsx` — email/password login form, calls `supabase.auth.signInWithPassword`
-- [ ] `app/(auth)/register/page.tsx` — signup form, calls `supabase.auth.signUp`
-- [ ] Optional: Google OAuth button (`supabase.auth.signInWithOAuth`)
-- [ ] `app/api/auth/callback/route.ts` — OAuth callback handler if using OAuth
-- [ ] Logout button/action (Server Action calling `supabase.auth.signOut()`)
-- [ ] Verify middleware correctly redirects unauthenticated users to `/login` and logged-in users away from `/login`
+Create `.env.local`:
 
-### Phase 3 — Core Task CRUD (no AI yet — get basic functionality working first)
+```env
+NEXT_PUBLIC_SUPABASE_URL=your-supabase-url
+NEXT_PUBLIC_SUPABASE_ANON_KEY=your-anon-key
+GROQ_API_KEY=your-groq-api-key
+NEXT_PUBLIC_VAPID_PUBLIC_KEY=your-vapid-public-key
+```
 
-- [ ] `lib/hooks/useTasks.ts` — fetch/create/update/delete tasks against Supabase, with Supabase Realtime subscription for live sync across devices
-- [ ] `components/tasks/TaskList.tsx`, `TaskItem.tsx`, `TaskForm.tsx`, `TaskFilters.tsx`
-- [ ] `app/(dashboard)/tasks/page.tsx` — main task list view
-- [ ] Basic task fields working: title, description, due date, priority, tags, completed toggle
-- [ ] Subtasks/checklist UI
-- [ ] Bulk select + bulk delete/complete
-- [ ] Undo delete (toast with countdown)
+Generate the VAPID key pair once:
 
-### Phase 4 — Theme Toggle & Base Layout (can be done in parallel with Phase 3)
+```bash
+npx web-push generate-vapid-keys
+```
 
-- [ ] `components/theme/theme-provider.tsx` — wraps `next-themes` `ThemeProvider`
-- [ ] `components/theme/theme-toggle.tsx` — light/dark/system toggle button
-- [ ] `app/layout.tsx` — wrap app in `ThemeProvider`, set up fonts, base HTML structure
-- [ ] `components/layout/` — Sidebar (desktop), Bottom Nav (mobile), Header
-- [ ] Responsive breakpoints: mobile-first, sidebar collapses to bottom nav under `md`
+### 4. Deploy the Edge Functions (for push notifications and auto-prioritize)
 
-### Phase 5 — PWA Setup
+Set the secrets, then deploy the three functions:
 
-- [ ] Configure `next-pwa` in `next.config.mjs`
-- [ ] `public/manifest.json` — app name, icons, theme color, display: standalone
-- [ ] Generate icon set in `public/icons/` (multiple sizes: 192x192, 512x512, maskable)
-- [ ] Test "Add to Home Screen" / installability on mobile and desktop Chrome
-- [ ] Offline fallback page
+```bash
+supabase secrets set VAPID_PUBLIC_KEY=... VAPID_PRIVATE_KEY=... VAPID_SUBJECT=mailto:you@example.com
+supabase functions deploy send-reminders
+supabase functions deploy daily-digest
+supabase functions deploy auto-prioritize
+```
 
-### Phase 6 — Push Notifications (depends on Phase 1 + 5)
+`SUPABASE_URL` and `SUPABASE_SERVICE_ROLE_KEY` are provided to Edge Functions by Supabase. The schedule that calls each function (for example Supabase Cron) is not defined in this repo, so set it up in your Supabase project. See [z_docs/features/edge-functions.md](./z_docs/features/edge-functions.md).
 
-- [ ] Generate VAPID keys (`web-push generate-vapid-keys`), store in `.env.local`
-- [ ] `public/sw.js` — service worker with `push` and `notificationclick` event listeners
-- [ ] `lib/hooks/usePushNotification.ts` — request permission, subscribe via `PushManager`, save subscription to `push_subscriptions` table
-- [ ] `app/api/push/subscribe/route.ts` — save subscription object to Supabase
-- [ ] `app/api/push/send/route.ts` — server route that sends a push using `web-push` npm package
-- [ ] Supabase Edge Function + `pg_cron` — checks due tasks periodically, triggers push notifications (due date reminders, daily digest)
+### 5. Run locally
 
-### Phase 7 — Smart / AI Features (do last — depends on core CRUD working well)
+```bash
+npm run dev
+```
 
-- [ ] Natural language input parsing with `chrono-node` (e.g., "tomorrow 5pm call mom" → auto-fills due date)
-- [ ] AI task breakdown — call an LLM API (OpenAI or Claude API) to split a big task into subtasks
-- [ ] Daily AI digest — Edge Function generates a summary, sent via push each morning
-- [ ] Smart snooze quick actions ("remind me in 1 hour")
-- [ ] Voice input via Web Speech API
-- [ ] Habit tracking mode with streaks
+Open [http://localhost:3000](http://localhost:3000).
 
-### Phase 8 — Analytics & Polish
+> **Note:** the service worker is disabled in development and only built for production. To test the PWA, offline page and push notifications, run:
+>
+> ```bash
+> npm run build
+> npm start
+> ```
 
-- [ ] `app/(dashboard)/analytics/page.tsx` — completion rate, streaks, charts via `recharts`
-- [ ] Command palette (`cmdk`) for quick add/search (Cmd+K)
-- [ ] Framer Motion micro-animations (task complete checkmark, list transitions)
-- [ ] Skeleton loading states
-- [ ] Calendar view toggle
-- [ ] Final responsive QA pass (mobile, tablet, desktop)
-- [ ] Settings page — profile, notification preferences, theme, data export
+## Documentation
 
-## Conventions to Follow
+Detailed docs for every feature live in [`z_docs/`](./z_docs/README.md): features, database tables, project structure, setup and known limits.
 
-- **No `src/` folder** — all routes live directly under `app/`
-- Use route groups `(auth)` and `(dashboard)` to separate layouts without affecting URL paths
-- Server Components by default; add `'use client'` only when hooks/interactivity are needed
-- Use `lib/supabase/client.ts` in Client Components, `lib/supabase/server.ts` in Server Components/Route Handlers — never mix them up
-- All comments in code: **English only** (no Bangla comments in code files)
-- Keep AI/smart features scoped and optional — core CRUD must work reliably before adding AI on top
-- This is a **personal single-user app**, so auth can stay simple (no complex roles/permissions needed)
+## Conventions
 
-## Next Immediate Step
-
-👉 **Phase 1: Supabase SQL schema for `tasks` table + RLS policies** — this is the next thing to build.
+- **No `src/` folder** — all routes live directly under `app/`.
+- Route groups `(auth)` and `(dashboard)` split layouts without changing URLs.
+- Server Components by default; add `'use client'` only when hooks or interactivity are needed.
+- Use `lib/supabase/client.ts` in Client Components and `lib/supabase/server.ts` in Server Components and Route Handlers.
+- Code comments are written in **English only**.
+- AI features are optional add-ons. Core task management works without them.
