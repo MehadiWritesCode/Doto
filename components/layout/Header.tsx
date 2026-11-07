@@ -15,6 +15,7 @@ export function Header({ userEmail, userAvatarUrl }: HeaderProps) {
   const [menuOpen, setMenuOpen] = useState(false);
   const [confirmOpen, setConfirmOpen] = useState(false);
   const [loggingOut, setLoggingOut] = useState(false);
+  const [avatarFailed, setAvatarFailed] = useState(false);
   const router = useRouter();
 
   const handleLogout = async () => {
@@ -46,11 +47,13 @@ export function Header({ userEmail, userAvatarUrl }: HeaderProps) {
             className="flex h-9 w-9 items-center justify-center overflow-hidden rounded-full border border-border bg-muted transition hover:opacity-80 active:scale-90 active:opacity-70"
             aria-label="User menu"
           >
-            {userAvatarUrl ? (
+            {userAvatarUrl && !avatarFailed ? (
               // eslint-disable-next-line @next/next/no-img-element
               <img
                 src={userAvatarUrl}
                 alt="Profile"
+                referrerPolicy="no-referrer"
+                onError={() => setAvatarFailed(true)}
                 className="h-full w-full object-cover"
               />
             ) : (

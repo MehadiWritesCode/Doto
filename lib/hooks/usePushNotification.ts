@@ -3,6 +3,27 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { createClient } from "@/lib/supabase/client";
 
+// Last known "subscribed" state. Lets the Settings toggle render instantly
+// on load while the real check runs in the background.
+const CACHE_KEY = "doto-push-subscribed";
+
+function readCache(): boolean | null {
+  try {
+    const v = localStorage.getItem(CACHE_KEY);
+    return v === null ? null : v === "1";
+  } catch {
+    return null;
+  }
+}
+
+function writeCache(value: boolean) {
+  try {
+    localStorage.setItem(CACHE_KEY, value ? "1" : "0");
+  } catch {
+    // storage unavailable: ignore
+  }
+}
+
 function urlBase64ToUint8Array(base64String: string): Uint8Array {
   const padding = "=".repeat((4 - (base64String.length % 4)) % 4);
   const base64 = (base64String + padding).replace(/-/g, "+").replace(/_/g, "/");
@@ -12,6 +33,36 @@ function urlBase64ToUint8Array(base64String: string): Uint8Array {
     outputArray[i] = rawData.charCodeAt(i);
   }
   return outputArray;
+}
+
+/**
+ * Returns an ACTIVE service worker registration. Skips waiting on `ready`
+ * when the worker is already active, and times out instead of hanging
+ * forever if the worker fails to install.
+ */
+async function getReadyRegistration(
+  timeoutMs = 8000,
+): Promise<ServiceWorkerRegistration> {
+  let registration = await navigator.serviceWorker.getRegistration();
+  if (!registration) {
+    registration = await navigator.serviceWorker.register("/sw.js");
+  }
+  if (registration.active) return registration;
+
+  return Promise.race([
+    navigator.serviceWorker.ready,
+    new Promise<never>((_, reject) =>
+      setTimeout(
+        () =>
+          reject(
+            new Error(
+              "The service worker took too long to start. Reload the page and try again.",
+            ),
+          ),
+        timeoutMs,
+      ),
+    ),
+  ]);
 }
 
 export function usePushNotification() {
@@ -54,41 +105,30 @@ export function usePushNotification() {
     ) {
       if (myRequestId === requestIdRef.current) {
         setSubscribed(false);
+        writeCache(false);
         setInitializing(false);
       }
       return;
     }
 
     try {
-      // Make sure a SW is actually registered — `ready` never resolves
-      // if nothing has called register() yet.
-      let registration = await navigator.serviceWorker.getRegistration();
-      if (!registration) {
-        registration = await navigator.serviceWorker.register("/sw.js");
-      }
-
-      // Safety net: don't let this hang the UI forever if `ready`
-      // never resolves for some other reason.
-      const readyOrTimeout = Promise.race([
-        navigator.serviceWorker.ready,
-        new Promise<never>((_, reject) =>
-          setTimeout(() => reject(new Error("SW ready timed out")), 5000),
-        ),
-      ]);
-
-      const readyRegistration = await readyOrTimeout;
-      const existingSub = await readyRegistration.pushManager.getSubscription();
+      // getRegistration() resolves immediately. We don't need to wait for
+      // the worker to be "ready" just to ask whether a subscription exists,
+      // and if there is no registration there can't be a subscription.
+      const registration = await navigator.serviceWorker.getRegistration();
+      const existingSub = registration
+        ? await registration.pushManager.getSubscription()
+        : null;
 
       // Discard if a newer request (or a subscribe/unsubscribe call)
       // has started since we began.
       if (myRequestId !== requestIdRef.current) return;
 
       setSubscribed(!!existingSub);
+      writeCache(!!existingSub);
     } catch (err) {
+      // Keep the last known state instead of flipping the toggle off.
       console.error("Failed to check push subscription:", err);
-      if (myRequestId === requestIdRef.current) {
-        setSubscribed(false);
-      }
     } finally {
       if (myRequestId === requestIdRef.current) {
         setInitializing(false);
@@ -97,13 +137,19 @@ export function usePushNotification() {
   }, []);
 
   useEffect(() => {
+    // Show the last known state immediately (no disabled spinner on load);
+    // the real check below corrects it if it changed.
+    const cached = readCache();
+    if (cached !== null) {
+      setSubscribed(cached);
+      setInitializing(false);
+    }
+
     checkSubscriptionStatus();
 
     // Re-check when tab regains focus — catches cases where permission
     // was changed in browser settings while the app was in the background.
-    // Skipped while a subscribe/unsubscribe is in flight (e.g. the native
-    // permission prompt itself can trigger a visibilitychange event) so we
-    // don't race and overwrite the toggle's own state update.
+    // Skipped while a subscribe/unsubscribe is in flight.
     const handleVisibility = () => {
       if (document.visibilityState === "visible" && !loadingRef.current) {
         checkSubscriptionStatus();
@@ -128,6 +174,12 @@ export function usePushNotification() {
         );
       }
 
+      // Fail fast, before showing the permission prompt
+      const vapidPublicKey = process.env.NEXT_PUBLIC_VAPID_PUBLIC_KEY;
+      if (!vapidPublicKey) {
+        throw new Error("VAPID public key is not configured.");
+      }
+
       const permissionResult = await Notification.requestPermission();
       setPermission(permissionResult);
 
@@ -135,16 +187,12 @@ export function usePushNotification() {
         throw new Error("Notification permission was not granted.");
       }
 
-      let registration = await navigator.serviceWorker.getRegistration();
-      if (!registration) {
-        registration = await navigator.serviceWorker.register("/sw.js");
-      }
-      registration = await navigator.serviceWorker.ready;
+      // getSession() reads the local cookie (no network round trip), unlike
+      // getUser(). Start it now so it runs alongside the push-service call.
+      // RLS still enforces auth.uid() on the insert, so this is safe.
+      const sessionPromise = supabase.auth.getSession();
 
-      const vapidPublicKey = process.env.NEXT_PUBLIC_VAPID_PUBLIC_KEY;
-      if (!vapidPublicKey) {
-        throw new Error("VAPID public key is not configured.");
-      }
+      const registration = await getReadyRegistration();
 
       // Reuse existing subscription if one already exists for this device
       let subscription = await registration.pushManager.getSubscription();
@@ -158,8 +206,9 @@ export function usePushNotification() {
       }
 
       const {
-        data: { user },
-      } = await supabase.auth.getUser();
+        data: { session },
+      } = await sessionPromise;
+      const user = session?.user;
 
       if (!user) {
         throw new Error("You must be signed in to enable notifications.");
@@ -185,6 +234,7 @@ export function usePushNotification() {
       // while we were awaiting the DB call above.
       requestIdRef.current++;
       setSubscribed(true);
+      writeCache(true);
       return true;
     } catch (err) {
       console.error("Push subscribe error:", err);
@@ -203,20 +253,29 @@ export function usePushNotification() {
     setError(null);
 
     try {
-      const registration = await navigator.serviceWorker.ready;
-      const subscription = await registration.pushManager.getSubscription();
+      const registration = await navigator.serviceWorker.getRegistration();
+      const subscription = registration
+        ? await registration.pushManager.getSubscription()
+        : null;
 
       if (subscription) {
         const endpoint = subscription.endpoint;
-        await subscription.unsubscribe();
-        await supabase
-          .from("push_subscriptions")
-          .delete()
-          .eq("endpoint", endpoint);
+
+        // The browser-side unsubscribe and the DB delete don't depend on
+        // each other, so run them together instead of one after the other.
+        const [, dbResult] = await Promise.all([
+          subscription.unsubscribe(),
+          supabase.from("push_subscriptions").delete().eq("endpoint", endpoint),
+        ]);
+
+        if (dbResult.error) {
+          console.error("Failed to delete push subscription row:", dbResult.error);
+        }
       }
 
       requestIdRef.current++;
       setSubscribed(false);
+      writeCache(false);
       return true;
     } catch (err) {
       console.error("Push unsubscribe error:", err);

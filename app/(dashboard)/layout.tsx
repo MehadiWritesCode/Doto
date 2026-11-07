@@ -3,7 +3,7 @@ import { redirect } from "next/navigation";
 import { Sidebar } from "@/components/layout/Sidebar";
 import { BottomNav } from "@/components/layout/BottomNav";
 import { Header } from "@/components/layout/Header";
-
+import { ChatAssistant } from "@/components/chat/ChatAssistant";
 export default async function DashboardLayout({
   children,
 }: {
@@ -35,6 +35,7 @@ export default async function DashboardLayout({
       </div>
 
       <BottomNav />
+      <ChatAssistant />
     </div>
   );
 }
