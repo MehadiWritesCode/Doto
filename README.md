@@ -2,6 +2,16 @@
 
 A personal smart todo app built with Next.js and Supabase. It has task management with subtasks and drag-and-drop ordering, natural-language due dates, an AI assistant that can manage your tasks and class routine from chat, push-notification reminders, and an installable PWA with light and dark themes.
 
+## 📄 License
+
+[![License: AGPL v3](https://img.shields.io/badge/License-AGPLv3-blue.svg)](https://www.gnu.org/licenses/agpl-3.0)
+
+Copyright © 2026 **Md. Mehadi Hasan**.
+
+Doto is licensed under the [GNU Affero General Public License v3.0](./LICENSE) (AGPL-3.0-only), with additional attribution and naming terms under Section 7 of the AGPL-3.0. See the [NOTICE.md](./NOTICE.md) file for details.
+
+Created by **Md. Mehadi Hasan**.
+
 ## Features
 
 - 🔐 **Google Sign-In** with Supabase Auth, and route protection on every page
@@ -31,22 +41,22 @@ A personal smart todo app built with Next.js and Supabase. It has task managemen
 
 ## Tech stack
 
-| Layer                | Technology                                                           |
-| -------------------- | -------------------------------------------------------------------- |
-| Framework            | Next.js 16 (App Router, **no `src/` folder**), React 19, TypeScript  |
-| Styling              | Tailwind CSS 4 (CSS variables for light and dark theme)              |
-| Auth                 | Supabase Auth (Google OAuth) via `@supabase/ssr`                     |
-| Database / Realtime  | Supabase (PostgreSQL + Realtime)                                     |
-| Scheduled jobs       | Supabase Edge Functions (Deno)                                       |
-| AI                   | Groq SDK (`llama-3.3-70b-versatile`)                                 |
-| Date parsing         | `chrono-node`                                                        |
-| Dates / calendar     | `date-fns`, `react-day-picker`                                       |
-| Drag and drop        | `@dnd-kit/core`, `@dnd-kit/sortable`                                 |
-| Charts               | `recharts`                                                           |
-| Theme                | `next-themes`                                                        |
-| Icons                | `lucide-react`                                                       |
-| PWA / service worker | Serwist (`@serwist/next`, `serwist`)                                 |
-| Push notifications   | Web Push API with VAPID keys (`web-push` inside the Edge Functions)  |
+| Layer                | Technology                                                          |
+| -------------------- | ------------------------------------------------------------------- |
+| Framework            | Next.js 16 (App Router, **no `src/` folder**), React 19, TypeScript |
+| Styling              | Tailwind CSS 4 (CSS variables for light and dark theme)             |
+| Auth                 | Supabase Auth (Google OAuth) via `@supabase/ssr`                    |
+| Database / Realtime  | Supabase (PostgreSQL + Realtime)                                    |
+| Scheduled jobs       | Supabase Edge Functions (Deno)                                      |
+| AI                   | Groq SDK (`llama-3.3-70b-versatile`)                                |
+| Date parsing         | `chrono-node`                                                       |
+| Dates / calendar     | `date-fns`, `react-day-picker`                                      |
+| Drag and drop        | `@dnd-kit/core`, `@dnd-kit/sortable`                                |
+| Charts               | `recharts`                                                          |
+| Theme                | `next-themes`                                                       |
+| Icons                | `lucide-react`                                                      |
+| PWA / service worker | Serwist (`@serwist/next`, `serwist`)                                |
+| Push notifications   | Web Push API with VAPID keys (`web-push` inside the Edge Functions) |
 
 ## Project structure
 
