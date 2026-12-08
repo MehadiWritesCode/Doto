@@ -19,14 +19,14 @@ A chat box where you type commands and the AI changes your tasks and class routi
 
 ## What it can do (tools)
 
-| Tool | What it does |
-| --- | --- |
-| `add_task` | Creates a task: title, optional description, due date (ISO 8601 with timezone offset), priority (default medium) |
-| `list_tasks` | Lists up to 50 tasks (all, active or completed), earliest due date first |
-| `delete_task` | Finds tasks whose title contains the text. Deletes only if **exactly one** matches. If several match, nothing is deleted and the AI asks which one |
-| `add_routine` | Adds a class on one or more days (0 = Sunday to 6 = Saturday) with start and end time (24h `HH:MM`), optional teacher and room. One row per day, with a random color from six |
-| `list_routine` | Lists the weekly routine |
-| `delete_routine` | Deletes routine rows whose subject contains the text, optionally only on one day. Reports how many were deleted |
+| Tool             | What it does                                                                                                                                                                  |
+| ---------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `add_task`       | Creates a task: title, optional description, due date (ISO 8601 with timezone offset), priority (default medium)                                                              |
+| `list_tasks`     | Lists up to 50 tasks (all, active or completed), earliest due date first                                                                                                      |
+| `delete_task`    | Finds tasks whose title contains the text. Deletes only if **exactly one** matches. If several match, nothing is deleted and the AI asks which one                            |
+| `add_routine`    | Adds a class on one or more days (0 = Sunday to 6 = Saturday) with start and end time (24h `HH:MM`), optional teacher and room. One row per day, with a random color from six |
+| `list_routine`   | Lists the weekly routine                                                                                                                                                      |
+| `delete_routine` | Deletes routine rows whose subject contains the text, optionally only on one day. Reports how many were deleted                                                               |
 
 Tools run with the **signed-in user's own session**, so Row Level Security still applies.
 
@@ -35,7 +35,7 @@ Tools run with the **signed-in user's own session**, so Row Level Security still
 `POST /api/ai/chat` with `{ messages, timezone? }`.
 
 - Requires a signed-in user (`401` otherwise). Empty `messages` gives `400`.
-- Model: `llama-3.3-70b-versatile`, temperature 0.2, up to 600 tokens per call.
+- Model: `openai/gpt-oss-120b`, temperature 0.2, up to 600 tokens per call.
 - Only the **last 12 messages** are used.
 - The system prompt tells the AI the current date and time in the user's timezone, so words like "tomorrow", "kal", "aj" and "next Monday" work. The browser sends its timezone. If missing, `Asia/Dhaka` is used.
 - The AI only acts when clearly asked, never invents tasks, asks one short question when a detail is missing, and confirms exactly what it did.

@@ -49,7 +49,7 @@ Rules:
 - Respond ONLY with a valid JSON array of strings, nothing else. Example: ["Book venue", "Send invitations", "Order cake"]`;
 
     const completion = await groq.chat.completions.create({
-      model: "llama-3.3-70b-versatile",
+      model: "openai/gpt-oss-120b",
       messages: [{ role: "user", content: prompt }],
       temperature: 0.4,
       max_tokens: 300,

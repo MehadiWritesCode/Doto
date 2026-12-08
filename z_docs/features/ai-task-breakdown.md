@@ -22,7 +22,7 @@ If the title contains a detected date, the clean title (without the date words) 
 
 - Requires a signed-in user. Otherwise `401 Unauthorized`.
 - A missing or non-string title gives `400`.
-- Calls Groq with model `llama-3.3-70b-versatile`, temperature 0.4, max 300 tokens.
+- Calls Groq with model `openai/gpt-oss-120b`, temperature 0.4, max 300 tokens.
 - The prompt asks for 3 to 6 short actions (8 words max each), in logical order, not repeating the task itself, as a plain JSON array of strings.
 - Markdown code fences are removed before parsing.
 - Returns `{ subtasks: [...] }` with at most 6 items.

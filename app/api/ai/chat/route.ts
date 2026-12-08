@@ -23,7 +23,7 @@ import type {
 export const maxDuration = 30;
 
 const groq = new Groq({ apiKey: process.env.GROQ_API_KEY });
-const MODEL = "llama-3.3-70b-versatile";
+const MODEL = "openai/gpt-oss-120b";
 const MAX_STEPS = 5;
 
 const COLORS = ["#6366f1", "#ef4444", "#22c55e", "#eab308", "#ec4899", "#06b6d4"];

@@ -19,38 +19,38 @@ Doto is a personal **smart todo app**. You sign in with Google, manage tasks and
 
 ## Feature docs
 
-| Feature | File |
-| --- | --- |
-| Google sign-in, sessions, route protection | [auth.md](./features/auth.md) |
-| Tasks: add, complete, delete, filter, reorder, bulk actions, subtasks, tags | [tasks.md](./features/tasks.md) |
-| Natural-language dates | [natural-dates.md](./features/natural-dates.md) |
-| Calendar view | [calendar-view.md](./features/calendar-view.md) |
-| Task reminders | [reminders.md](./features/reminders.md) |
-| Push notifications (settings toggle, service worker) | [push-notifications.md](./features/push-notifications.md) |
-| Edge Functions: send reminders, daily digest, auto-prioritize | [edge-functions.md](./features/edge-functions.md) |
-| AI subtask suggestions | [ai-task-breakdown.md](./features/ai-task-breakdown.md) |
-| AI assistant chat | [ai-assistant.md](./features/ai-assistant.md) |
-| Class routine | [routine.md](./features/routine.md) |
-| Analytics | [analytics.md](./features/analytics.md) |
-| Settings page | [settings.md](./features/settings.md) |
-| Theme (light, dark, system) | [theme.md](./features/theme.md) |
-| PWA (install, offline page) | [pwa.md](./features/pwa.md) |
-| Layout, navigation, toasts, shared UI | [ui-layout.md](./architecture/ui-layout.md) |
+| Feature                                                                     | File                                                      |
+| --------------------------------------------------------------------------- | --------------------------------------------------------- |
+| Google sign-in, sessions, route protection                                  | [auth.md](./features/auth.md)                             |
+| Tasks: add, complete, delete, filter, reorder, bulk actions, subtasks, tags | [tasks.md](./features/tasks.md)                           |
+| Natural-language dates                                                      | [natural-dates.md](./features/natural-dates.md)           |
+| Calendar view                                                               | [calendar-view.md](./features/calendar-view.md)           |
+| Task reminders                                                              | [reminders.md](./features/reminders.md)                   |
+| Push notifications (settings toggle, service worker)                        | [push-notifications.md](./features/push-notifications.md) |
+| Edge Functions: send reminders, daily digest, auto-prioritize               | [edge-functions.md](./features/edge-functions.md)         |
+| AI subtask suggestions                                                      | [ai-task-breakdown.md](./features/ai-task-breakdown.md)   |
+| AI assistant chat                                                           | [ai-assistant.md](./features/ai-assistant.md)             |
+| Class routine                                                               | [routine.md](./features/routine.md)                       |
+| Analytics                                                                   | [analytics.md](./features/analytics.md)                   |
+| Settings page                                                               | [settings.md](./features/settings.md)                     |
+| Theme (light, dark, system)                                                 | [theme.md](./features/theme.md)                           |
+| PWA (install, offline page)                                                 | [pwa.md](./features/pwa.md)                               |
+| Layout, navigation, toasts, shared UI                                       | [ui-layout.md](./architecture/ui-layout.md)               |
 
 ## Setup and reference
 
-| Topic | File |
-| --- | --- |
-| Database tables | [database.md](./architecture/database.md) |
-| Install, env variables, run, deploy | [setup.md](./guides/setup.md) |
-| Folder structure | [project-structure.md](./architecture/project-structure.md) |
-| Known limits, unused code, bugs | [limits-and-notes.md](./guides/limits-and-notes.md) |
+| Topic                               | File                                                        |
+| ----------------------------------- | ----------------------------------------------------------- |
+| Database tables                     | [database.md](./architecture/database.md)                   |
+| Install, env variables, run, deploy | [setup.md](./guides/setup.md)                               |
+| Folder structure                    | [project-structure.md](./architecture/project-structure.md) |
+| Known limits, unused code, bugs     | [limits-and-notes.md](./guides/limits-and-notes.md)         |
 
 ## Tech stack (short)
 
 - Next.js 16 (App Router, no `src/` folder) + TypeScript + Tailwind CSS 4
 - Supabase: Auth (Google), PostgreSQL, Realtime, Edge Functions
-- Groq (`llama-3.3-70b-versatile`) for AI features
+- Groq (`openai/gpt-oss-120b`) for AI features
 - Serwist (service worker) and Web Push (VAPID)
 - `chrono-node`, `date-fns`, `react-day-picker`, `@dnd-kit`, `recharts`, `next-themes`, Lucide icons
 

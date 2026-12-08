@@ -48,7 +48,7 @@ Created by **Md. Mehadi Hasan**.
 | Auth                 | Supabase Auth (Google OAuth) via `@supabase/ssr`                    |
 | Database / Realtime  | Supabase (PostgreSQL + Realtime)                                    |
 | Scheduled jobs       | Supabase Edge Functions (Deno)                                      |
-| AI                   | Groq SDK (`llama-3.3-70b-versatile`)                                |
+| AI                   | Groq SDK (`openai/gpt-oss-120b`)                                    |
 | Date parsing         | `chrono-node`                                                       |
 | Dates / calendar     | `date-fns`, `react-day-picker`                                      |
 | Drag and drop        | `@dnd-kit/core`, `@dnd-kit/sortable`                                |
