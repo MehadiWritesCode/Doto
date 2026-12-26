@@ -14,10 +14,11 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { ListTodo, BarChart3, Settings, CalendarClock } from "lucide-react";
+import { ListTodo, NotebookPen, BarChart3, Settings, CalendarClock } from "lucide-react";
 
 const navItems = [
   { href: "/tasks", label: "Tasks", icon: ListTodo },
+  { href: "/notes", label: "Notes", icon: NotebookPen },
   { href: "/analytics", label: "Analytics", icon: BarChart3 },
   { href: "/routine", label: "Routine", icon: CalendarClock },
   { href: "/settings", label: "Settings", icon: Settings },

@@ -22,7 +22,7 @@ export type Database = {
   // Allows to automatically instantiate createClient with right options
   // instead of createClient<Database, { PostgrestVersion: 'XX' }>(URL, KEY)
   __InternalSupabase: {
-    PostgrestVersion: "14.5"
+    PostgrestVersion: "14.17"
   }
   graphql_public: {
     Tables: {
@@ -64,6 +64,7 @@ export type Database = {
           teacher: string | null
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           color?: string | null
           created_at?: string
@@ -90,6 +91,115 @@ export type Database = {
         }
         Relationships: []
       }
+      note_pages: {
+        Row: {
+          content: Json | null
+          content_text: string
+          created_at: string
+          id: string
+          pinned: boolean
+          search_text: string | null
+          section_id: string
+          title: string
+          updated_at: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          content?: Json | null
+          content_text?: string
+          created_at?: string
+          id?: string
+          pinned?: boolean
+          search_text?: never
+          section_id: string
+          title?: string
+          updated_at?: string
+          user_id?: string
+        }
+        Update: {
+          content?: Json | null
+          content_text?: string
+          created_at?: string
+          id?: string
+          pinned?: boolean
+          search_text?: never
+          section_id?: string
+          title?: string
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "note_pages_section_id_user_id_fkey"
+            columns: ["section_id", "user_id"]
+            isOneToOne: false
+            referencedRelation: "note_sections"
+            referencedColumns: ["id", "user_id"]
+          },
+        ]
+      }
+      note_sections: {
+        Row: {
+          created_at: string
+          id: string
+          notebook_id: string
+          title: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          id?: string
+          notebook_id: string
+          title: string
+          user_id?: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          notebook_id?: string
+          title?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "note_sections_notebook_id_user_id_fkey"
+            columns: ["notebook_id", "user_id"]
+            isOneToOne: false
+            referencedRelation: "notebooks"
+            referencedColumns: ["id", "user_id"]
+          },
+        ]
+      }
+      notebooks: {
+        Row: {
+          color: string
+          created_at: string
+          id: string
+          paper: string
+          title: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          color?: string
+          created_at?: string
+          id?: string
+          paper?: string
+          title: string
+          user_id?: string
+        }
+        Update: {
+          color?: string
+          created_at?: string
+          id?: string
+          paper?: string
+          title?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
       push_subscriptions: {
         Row: {
           auth: string
@@ -99,6 +209,7 @@ export type Database = {
           p256dh: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           auth: string
           created_at?: string
@@ -127,6 +238,7 @@ export type Database = {
           title: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           completed?: boolean
           created_at?: string
@@ -163,6 +275,7 @@ export type Database = {
           name: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           color?: string | null
           created_at?: string
@@ -188,6 +301,7 @@ export type Database = {
           task_id: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           id?: string
@@ -219,6 +333,7 @@ export type Database = {
           tag_id: string
           task_id: string
         }
+        ComputedFields: never
         Insert: {
           tag_id: string
           task_id: string
@@ -260,6 +375,7 @@ export type Database = {
           updated_at: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           completed?: boolean
           completed_at?: string | null

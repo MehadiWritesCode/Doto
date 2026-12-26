@@ -15,7 +15,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import {
-  ListTodo,
+  ListTodo, NotebookPen,
   BarChart3,
   Settings,
   CheckSquare,
@@ -25,6 +25,7 @@ import { ThemeToggle } from "@/components/theme/theme-toggle";
 
 const navItems = [
   { href: "/tasks", label: "Tasks", icon: ListTodo },
+  { href: "/notes", label: "Notes", icon: NotebookPen },
   { href: "/analytics", label: "Analytics", icon: BarChart3 },
   { href: "/routine", label: "Routine", icon: CalendarClock },
   { href: "/settings", label: "Settings", icon: Settings },
