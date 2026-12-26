@@ -32,10 +32,9 @@ All files in `app/`, `components/` and `lib/` are imported somewhere. There are 
 
 ## Bugs and rough edges
 
-1. **Chat history key:** `ChatAssistant` accepts a `userId` prop to keep a separate history per account, but `app/(dashboard)/layout.tsx` renders `<ChatAssistant />` without it. Every account on the same browser uses `doto-chat-guest`.
-2. **Manifest and service worker for signed-out visitors:** the `proxy.ts` matcher excludes images but not `/manifest.json` or `/sw.js`. For a signed-out visitor these requests are redirected to `/login`. Add them (and `/offline` if you want it open when signed out) to the matcher exclusions.
-3. **Signed-in users can open `/login`.** The proxy and the login page do not send them to `/tasks`.
-4. **Lint script:** `package.json` has `"lint": "next lint"`. Next.js 16 removed the `next lint` command, so this script may fail. Use `"lint": "eslint"`.
-5. **Bangla comments:** `components/layout/BottomNav.tsx` has two comments in Bangla, but the project rule is English-only comments (see [project-structure.md](../architecture/project-structure.md)).
-6. **Package name:** `package.json` name is `smartodo`, while the app is called Doto.
-7. **Auto-prioritize ignores overdue tasks.** Only tasks due in the next 72 hours are changed.
+1. **Manifest and service worker for signed-out visitors:** the `proxy.ts` matcher excludes images but not `/manifest.json` or `/sw.js`. For a signed-out visitor these requests are redirected to `/login`. Add them (and `/offline` if you want it open when signed out) to the matcher exclusions.
+2. **Signed-in users can open `/login`.** The proxy and the login page do not send them to `/tasks`.
+3. **Lint script:** `package.json` has `"lint": "next lint"`. Next.js 16 removed the `next lint` command, so this script may fail. Use `"lint": "eslint"`.
+4. **Bangla comments:** `components/layout/BottomNav.tsx` has two comments in Bangla, but the project rule is English-only comments (see [project-structure.md](../architecture/project-structure.md)).
+5. **Package name:** `package.json` name is `smartodo`, while the app is called Doto.
+6. **Auto-prioritize ignores overdue tasks.** Only tasks due in the next 72 hours are changed.

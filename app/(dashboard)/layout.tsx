@@ -47,7 +47,7 @@ export default async function DashboardLayout({
       </div>
 
       <BottomNav />
-      <ChatAssistant />
+      <ChatAssistant key={user.id} userId={user.id} />
     </div>
   );
 }

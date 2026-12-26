@@ -29,9 +29,9 @@ const isMsg = (m: unknown): m is Msg =>
   ((m as Msg).role === "user" || (m as Msg).role === "assistant") &&
   typeof (m as Msg).content === "string";
 
-export function ChatAssistant({ userId }: { userId?: string }) {
+export function ChatAssistant({ userId }: { userId: string }) {
   // Per-user key so two accounts on the same browser don't see each other's chat
-  const storageKey = `doto-chat-${userId ?? "guest"}`;
+  const storageKey = `doto-chat-${userId}`;
 
   const [open, setOpen] = useState(false);
   const [input, setInput] = useState("");
@@ -43,6 +43,10 @@ export function ChatAssistant({ userId }: { userId?: string }) {
   // Load saved history once on the client (avoids SSR hydration mismatch)
   useEffect(() => {
     try {
+      // Older builds stored every account's chat under one shared key. Its
+      // owner is unknown, so delete it instead of showing it to anyone.
+      localStorage.removeItem("doto-chat-guest");
+
       const raw = localStorage.getItem(storageKey);
       if (raw) {
         const parsed = JSON.parse(raw);
