@@ -40,7 +40,7 @@ export default async function DashboardLayout({
     <div className="flex h-screen overflow-hidden bg-background">
       <Sidebar />
 
-      <div className="flex flex-1 flex-col overflow-hidden">
+      <div className="relative flex min-w-0 flex-1 flex-col overflow-hidden">
         <Header userEmail={userEmail} userAvatarUrl={userAvatarUrl} />
 
         <main className="flex-1 overflow-y-auto pb-20 md:pb-0">{children}</main>

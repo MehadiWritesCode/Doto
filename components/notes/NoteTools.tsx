@@ -13,9 +13,16 @@
  */
 
 import { useState, type PointerEvent } from "react";
-import { Ban } from "lucide-react";
+import { Ban, Pipette } from "lucide-react";
 
-const PRESETS = ["#fde68a", "#bbf7d0", "#bfdbfe", "#fbcfe8", "#ddd6fe", "#fed7aa"];
+const PRESETS = [
+  "#fde68a",
+  "#bbf7d0",
+  "#bfdbfe",
+  "#fbcfe8",
+  "#ddd6fe",
+  "#fed7aa",
+];
 const WHEEL = "conic-gradient(#f00, #ff0, #0f0, #0ff, #00f, #f0f, #f00)";
 
 /** hue 0-360, saturation and brightness 0-1 */
@@ -23,18 +30,28 @@ function toHex(h: number, s: number, v: number) {
   const channel = (n: number) => {
     const k = (n + h / 60) % 6;
     const x = v - v * s * Math.max(0, Math.min(k, 4 - k, 1));
-    return Math.round(x * 255).toString(16).padStart(2, "0");
+    return Math.round(x * 255)
+      .toString(16)
+      .padStart(2, "0");
   };
   return `#${channel(5)}${channel(3)}${channel(1)}`;
 }
 
 /** Dark text on light colors, white text on dark ones */
 export function textOn(background: string) {
-  const [r, g, b] = [1, 3, 5].map((i) => parseInt(background.slice(i, i + 2), 16));
+  const [r, g, b] = [1, 3, 5].map((i) =>
+    parseInt(background.slice(i, i + 2), 16),
+  );
   return r * 0.299 + g * 0.587 + b * 0.114 > 140 ? "#111111" : "#ffffff";
 }
 
-export function ColorPicker({ onPick, onClear }: { onPick: (color: string) => void; onClear: () => void }) {
+export function ColorPicker({
+  onPick,
+  onClear,
+}: {
+  onPick: (color: string) => void;
+  onClear: () => void;
+}) {
   const [custom, setCustom] = useState(false);
   const [hsv, setHsv] = useState({ h: 48, s: 0.5, v: 1 });
   const [typed, setTyped] = useState<string | null>(null);
@@ -53,7 +70,11 @@ export function ColorPicker({ onPick, onClear }: { onPick: (color: string) => vo
   };
 
   return (
-    <div className="space-y-3 px-4 py-2" role="group" aria-label="Highlight color">
+    <div
+      className="space-y-3 px-4 py-2"
+      role="group"
+      aria-label="Highlight color"
+    >
       <div className="flex flex-wrap items-center gap-2">
         {PRESETS.map((c) => (
           <button
@@ -69,10 +90,16 @@ export function ColorPicker({ onPick, onClear }: { onPick: (color: string) => vo
           aria-label="Custom color"
           aria-expanded={custom}
           onClick={() => setCustom(!custom)}
-          style={{ background: WHEEL }}
-          className={`h-7 w-7 rounded-full border-2 active:scale-90 ${custom ? "border-foreground" : "border-transparent"}`}
-        />
-        <button aria-label="Remove highlight" onClick={onClear} className="rounded-full p-1 text-muted-foreground hover:bg-accent">
+          title="Custom color"
+          className={`flex h-7 w-7 items-center justify-center rounded-full border transition hover:bg-accent active:scale-90 ${custom ? "border-violet-500 bg-violet-500/15 text-violet-500" : "border-dashed border-muted-foreground text-muted-foreground"}`}
+        >
+          <Pipette className="h-3.5 w-3.5" />
+        </button>
+        <button
+          aria-label="Remove highlight"
+          onClick={onClear}
+          className="rounded-full p-1 text-muted-foreground hover:bg-accent"
+        >
           <Ban className="h-5 w-5" />
         </button>
       </div>
@@ -86,10 +113,15 @@ export function ColorPicker({ onPick, onClear }: { onPick: (color: string) => vo
               fromPointer(e);
             }}
             onPointerMove={(e) => e.buttons === 1 && fromPointer(e)}
-            style={{ background: `radial-gradient(circle closest-side, #fff, transparent), ${WHEEL}` }}
+            style={{
+              background: `radial-gradient(circle closest-side, #fff, transparent), ${WHEEL}`,
+            }}
             className="relative h-36 w-36 shrink-0 cursor-crosshair touch-none rounded-full"
           >
-            <div className="absolute inset-0 rounded-full bg-black" style={{ opacity: 1 - hsv.v }} />
+            <div
+              className="absolute inset-0 rounded-full bg-black"
+              style={{ opacity: 1 - hsv.v }}
+            />
             <span
               className="absolute h-4 w-4 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-white shadow-md"
               style={{
@@ -137,13 +169,23 @@ export function ColorPicker({ onPick, onClear }: { onPick: (color: string) => vo
 
 const SIZE = 10;
 
-export function TablePicker({ onInsert }: { onInsert: (rows: number, cols: number) => void }) {
+export function TablePicker({
+  onInsert,
+}: {
+  onInsert: (rows: number, cols: number) => void;
+}) {
   const [hover, setHover] = useState({ rows: 3, cols: 3 });
   const [rows, setRows] = useState("3");
   const [cols, setCols] = useState("3");
-  const clamp = (value: string, max: number) => Math.min(max, Math.max(1, Math.floor(Number(value)) || 1));
+  const clamp = (value: string, max: number) =>
+    Math.min(max, Math.max(1, Math.floor(Number(value)) || 1));
 
-  const numberBox = (label: string, value: string, set: (v: string) => void, max: number) => (
+  const numberBox = (
+    label: string,
+    value: string,
+    set: (v: string) => void,
+    max: number,
+  ) => (
     <label className="flex items-center gap-2 text-xs text-muted-foreground">
       {label}
       <input
@@ -160,7 +202,10 @@ export function TablePicker({ onInsert }: { onInsert: (rows: number, cols: numbe
   return (
     <div className="flex flex-wrap items-start gap-4 px-4 py-3">
       <div>
-        <div className="grid w-fit gap-1" style={{ gridTemplateColumns: `repeat(${SIZE}, 1rem)` }}>
+        <div
+          className="grid w-fit gap-1"
+          style={{ gridTemplateColumns: `repeat(${SIZE}, 1rem)` }}
+        >
           {Array.from({ length: SIZE * SIZE }, (_, i) => {
             const r = Math.floor(i / SIZE) + 1;
             const c = (i % SIZE) + 1;

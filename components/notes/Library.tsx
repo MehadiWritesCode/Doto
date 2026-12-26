@@ -57,7 +57,7 @@ export function Library(props: Props) {
 
   return (
     <div className="h-full overflow-y-auto">
-      <div className="mx-auto max-w-5xl space-y-8 p-4 pb-28 md:p-8">
+      <div className="mx-auto max-w-5xl space-y-8 p-4 pb-28 md:p-8 md:pt-14">
         {props.error}
         <header className="flex flex-wrap items-center gap-3">
           <h1 className="mr-auto text-2xl font-semibold tracking-tight">Notes</h1>

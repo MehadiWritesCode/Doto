@@ -14,12 +14,16 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { useEffect, useState } from "react";
 import {
-  ListTodo, NotebookPen,
+  ListTodo,
+  NotebookPen,
   BarChart3,
   Settings,
   CheckSquare,
   CalendarClock,
+  PanelLeftClose,
+  PanelLeftOpen,
 } from "lucide-react";
 import { ThemeToggle } from "@/components/theme/theme-toggle";
 
@@ -33,42 +37,86 @@ const navItems = [
 
 export function Sidebar() {
   const pathname = usePathname();
+  const [choice, setChoice] = useState<boolean | null>(null);
+  // Notes needs the width, so the sidebar starts collapsed there
+  const collapsed = choice ?? pathname === "/notes";
+
+  useEffect(() => {
+    const saved = localStorage.getItem("sidebar-collapsed");
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    if (saved) setChoice(saved === "1");
+  }, []);
+
+  const toggle = () => {
+    setChoice(!collapsed);
+    localStorage.setItem("sidebar-collapsed", collapsed ? "0" : "1");
+  };
 
   return (
-    <aside className="hidden w-64 shrink-0 flex-col border-r border-border bg-card/50 md:flex">
+    <aside
+      className={`hidden ${collapsed ? "w-20" : "w-56"} shrink-0 flex-col border-r border-border bg-card/50 md:flex`}
+    >
       {/* Brand */}
-      <div className="flex h-16 items-center gap-2 border-b border-border px-6">
+      <div className="flex h-16 items-center justify-center gap-2 border-b border-border px-3">
         <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-primary text-primary-foreground">
           <CheckSquare className="h-4 w-4" />
         </div>
-        <span className="text-lg font-semibold tracking-tight">Doto</span>
+        {!collapsed && (
+          <span className="flex-1 text-lg font-semibold tracking-tight">
+            Doto
+          </span>
+        )}
       </div>
 
       {/* Nav links */}
-      <nav className="flex-1 space-y-1 px-3 py-4">
+      <nav className="flex-1 space-y-2 px-2 py-4">
         {navItems.map(({ href, label, icon: Icon }) => {
           const isActive = pathname === href;
           return (
             <Link
               key={href}
               href={href}
-              className={`flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium transition-colors ${
+              aria-current={isActive ? "page" : undefined}
+              className={`flex items-center rounded-xl font-medium transition-colors ${
+                collapsed
+                  ? "flex-col gap-1 px-1 py-2.5 text-[11px]"
+                  : "gap-3 px-3 py-2.5 text-sm"
+              } ${
                 isActive
-                  ? "bg-primary text-primary-foreground"
+                  ? "bg-indigo-500/15 text-indigo-600 dark:text-indigo-300"
                   : "text-muted-foreground hover:bg-accent hover:text-foreground"
               }`}
             >
-              <Icon className="h-4 w-4" />
+              <Icon className="h-5 w-5 shrink-0" />
               {label}
             </Link>
           );
         })}
       </nav>
 
+      <button
+        onClick={toggle}
+        aria-label={collapsed ? "Expand sidebar" : "Collapse sidebar"}
+        className={`mx-2 mb-2 flex items-center rounded-xl text-muted-foreground hover:bg-accent hover:text-foreground ${
+          collapsed
+            ? "flex-col gap-1 py-2.5 text-[11px]"
+            : "gap-3 px-3 py-2.5 text-sm"
+        }`}
+      >
+        {collapsed ? (
+          <PanelLeftOpen className="h-5 w-5" />
+        ) : (
+          <PanelLeftClose className="h-5 w-5" />
+        )}
+        {collapsed ? "Expand" : "Collapse"}
+      </button>
+
       {/* Bottom section — theme toggle */}
-      <div className="border-t border-border p-4">
-        <ThemeToggle />
-      </div>
+      {!collapsed && (
+        <div className="border-t border-border p-4">
+          <ThemeToggle />
+        </div>
+      )}
     </aside>
   );
 }

@@ -14,7 +14,7 @@
 
 import { useState } from "react";
 import { createClient } from "@/lib/supabase/client";
-import { useRouter } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import { LogOut, User as UserIcon, X } from "lucide-react";
 import { ThemeToggle } from "@/components/theme/theme-toggle";
 
@@ -29,6 +29,8 @@ export function Header({ userEmail, userAvatarUrl }: HeaderProps) {
   const [loggingOut, setLoggingOut] = useState(false);
   const [avatarFailed, setAvatarFailed] = useState(false);
   const router = useRouter();
+  // On Notes (desktop) only the avatar floats over the top bar, saving a whole row
+  const compact = usePathname() === "/notes";
 
   const handleLogout = async () => {
     setLoggingOut(true);
@@ -39,7 +41,7 @@ export function Header({ userEmail, userAvatarUrl }: HeaderProps) {
   };
 
   return (
-    <header className="flex h-16 items-center justify-between border-b border-border px-4 md:px-6">
+    <header className={`flex h-16 shrink-0 items-center justify-between border-b border-border px-4 md:px-6 ${compact ? "md:absolute md:top-0 md:right-0 md:z-40 md:h-12 md:border-0 md:px-3" : ""}`}>
       <div className="md:hidden">
         <span className="text-lg font-semibold tracking-tight">Doto</span>
       </div>

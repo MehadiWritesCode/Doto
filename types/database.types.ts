@@ -97,6 +97,7 @@ export type Database = {
           content_text: string
           created_at: string
           id: string
+          paper: string | null
           pinned: boolean
           search_text: string | null
           section_id: string
@@ -110,6 +111,7 @@ export type Database = {
           content_text?: string
           created_at?: string
           id?: string
+          paper?: string | null
           pinned?: boolean
           search_text?: never
           section_id: string
@@ -122,6 +124,7 @@ export type Database = {
           content_text?: string
           created_at?: string
           id?: string
+          paper?: string | null
           pinned?: boolean
           search_text?: never
           section_id?: string
