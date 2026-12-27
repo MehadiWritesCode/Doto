@@ -123,8 +123,8 @@ export function TaskList() {
   };
 
   return (
-    <div className="mx-auto max-w-2xl p-4 md:p-6">
-      <div className="mb-6 flex items-center justify-between">
+    <div className="mx-auto max-w-2xl px-3 pb-24 pt-4 sm:px-4 md:p-6">
+      <div className="mb-4 flex items-center justify-between gap-3 md:mb-6">
         <div>
           <h1 className="text-2xl font-semibold text-foreground">Tasks</h1>
           <p className="text-sm text-muted-foreground">
@@ -135,7 +135,7 @@ export function TaskList() {
         {selectionMode ? (
           <button
             onClick={exitSelectionMode}
-            className="flex items-center gap-2 rounded-lg border border-border px-4 py-2 text-sm font-medium text-foreground transition hover:bg-accent"
+            className="flex h-11 items-center gap-2 rounded-xl border border-border px-4 text-sm md:h-10 font-medium text-foreground transition hover:bg-accent"
           >
             <X className="h-4 w-4" />
             Cancel
@@ -144,14 +144,14 @@ export function TaskList() {
           <div className="flex items-center gap-2">
             <button
               onClick={() => setSelectionMode(true)}
-              className="flex items-center gap-2 rounded-lg border border-border px-3 py-2 text-sm font-medium text-foreground transition hover:bg-accent"
+              className="flex h-11 w-11 items-center justify-center rounded-xl border border-border text-sm active:scale-95 md:h-10 md:w-10 font-medium text-foreground transition hover:bg-accent"
               aria-label="Select tasks"
             >
               <ListChecks className="h-4 w-4" />
             </button>
             <button
               onClick={() => setShowForm(true)}
-              className="flex items-center gap-2 rounded-lg bg-primary px-4 py-2 text-sm font-medium text-primary-foreground transition hover:opacity-90"
+              className="flex h-11 items-center gap-2 whitespace-nowrap rounded-xl bg-primary px-4 text-sm active:scale-95 md:h-10 font-medium text-primary-foreground transition hover:opacity-90"
             >
               <Plus className="h-4 w-4" />
               Add Task
@@ -162,15 +162,16 @@ export function TaskList() {
 
       {/* View toggle + Filter tabs */}
       {!selectionMode && (
-        <div className="mb-4 flex items-center justify-between">
-          <div className="inline-flex gap-1 rounded-full border border-border bg-muted/50 p-1">
+        <div className="mb-4 flex items-center justify-between gap-2">
+          <div className="flex flex-1 gap-1 rounded-full border border-border bg-muted/50 p-1 sm:flex-none">
             {(["all", "active", "completed"] as const).map((value) => (
               <button
                 key={value}
                 onClick={() => setFilter(value)}
-                className={`rounded-full px-3 py-1.5 text-xs font-medium capitalize transition-colors ${
+                aria-pressed={filter === value}
+                className={`h-9 flex-1 rounded-full px-2 text-xs font-medium capitalize transition active:scale-95 sm:flex-none sm:px-4 md:h-8 ${
                   filter === value
-                    ? "bg-background text-foreground shadow-sm"
+                    ? "bg-primary text-primary-foreground shadow-sm"
                     : "text-muted-foreground hover:text-foreground"
                 }`}
               >
@@ -183,24 +184,24 @@ export function TaskList() {
             <button
               onClick={() => setView("list")}
               aria-label="List view"
-              className={`flex h-7 w-7 items-center justify-center rounded-full transition-colors ${
+              className={`flex h-9 w-9 items-center justify-center rounded-full transition-colors md:h-8 md:w-8 ${
                 view === "list"
-                  ? "bg-background text-foreground shadow-sm"
+                  ? "bg-primary text-primary-foreground shadow-sm"
                   : "text-muted-foreground hover:text-foreground"
               }`}
             >
-              <List className="h-3.5 w-3.5" />
+              <List className="h-4 w-4" />
             </button>
             <button
               onClick={() => setView("calendar")}
               aria-label="Calendar view"
-              className={`flex h-7 w-7 items-center justify-center rounded-full transition-colors ${
+              className={`flex h-9 w-9 items-center justify-center rounded-full transition-colors md:h-8 md:w-8 ${
                 view === "calendar"
-                  ? "bg-background text-foreground shadow-sm"
+                  ? "bg-primary text-primary-foreground shadow-sm"
                   : "text-muted-foreground hover:text-foreground"
               }`}
             >
-              <CalendarDays className="h-3.5 w-3.5" />
+              <CalendarDays className="h-4 w-4" />
             </button>
           </div>
         </div>
@@ -274,22 +275,22 @@ export function TaskList() {
 
       {/* Bulk action bar — appears when in selection mode with items selected */}
       {selectionMode && selectedIds.size > 0 && (
-        <div className="fixed inset-x-0 bottom-16 z-40 flex justify-center px-4 md:bottom-6">
-          <div className="flex items-center gap-2 rounded-full border border-border bg-card px-4 py-2.5 shadow-lg">
-            <span className="text-sm font-medium text-foreground">
+        <div className="fixed inset-x-0 bottom-[4.5rem] z-[60] flex justify-center px-3 md:bottom-6">
+          <div className="flex w-full max-w-md items-center justify-between gap-1 rounded-2xl border border-border bg-card px-3 py-2 shadow-lg md:w-auto md:justify-start md:gap-2">
+            <span className="whitespace-nowrap text-sm font-medium text-foreground">
               {selectedIds.size} selected
             </span>
             <div className="mx-1 h-4 w-px bg-border" />
             <button
               onClick={handleBulkComplete}
-              className="flex items-center gap-1.5 rounded-full px-3 py-1.5 text-sm text-foreground transition hover:bg-accent"
+              className="flex items-center gap-1.5 h-10 rounded-full px-3 text-sm text-foreground transition hover:bg-accent"
             >
               <CheckCheck className="h-4 w-4" />
               Complete
             </button>
             <button
               onClick={handleBulkDelete}
-              className="flex items-center gap-1.5 rounded-full px-3 py-1.5 text-sm text-destructive transition hover:bg-destructive/10"
+              className="flex items-center gap-1.5 h-10 rounded-full px-3 text-sm text-destructive transition hover:bg-destructive/10"
             >
               <Trash2 className="h-4 w-4" />
               Delete

@@ -25,7 +25,6 @@ import {
   PanelLeftClose,
   PanelLeftOpen,
 } from "lucide-react";
-import { ThemeToggle } from "@/components/theme/theme-toggle";
 
 const navItems = [
   { href: "/tasks", label: "Tasks", icon: ListTodo },
@@ -110,13 +109,6 @@ export function Sidebar() {
         )}
         {collapsed ? "Expand" : "Collapse"}
       </button>
-
-      {/* Bottom section — theme toggle */}
-      {!collapsed && (
-        <div className="border-t border-border p-4">
-          <ThemeToggle />
-        </div>
-      )}
     </aside>
   );
 }

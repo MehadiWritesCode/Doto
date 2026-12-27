@@ -59,12 +59,12 @@ export function TaskItem({
   };
 
   return (
-    <div className="rounded-xl border border-border bg-card p-4 transition-shadow hover:shadow-sm">
-      <div className="flex items-start gap-3">
+    <div className="rounded-xl border border-border bg-card p-3 md:p-4 transition-shadow hover:shadow-sm">
+      <div className="flex items-start gap-2.5 md:gap-3">
         <button
           onClick={() => onToggleComplete(task)}
           aria-label={task.completed ? "Mark incomplete" : "Mark complete"}
-          className={`mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full border-2 transition-colors active:scale-90 ${
+          className={`relative mt-0.5 flex h-6 w-6 shrink-0 after:absolute after:-inset-2 md:h-5 md:w-5 items-center justify-center rounded-full border-2 transition-colors active:scale-90 ${
             task.completed
               ? "border-primary bg-primary text-primary-foreground active:bg-primary/80"
               : "border-muted-foreground/40 hover:border-primary active:border-primary active:bg-primary/10"
@@ -74,9 +74,9 @@ export function TaskItem({
         </button>
 
         <div className="min-w-0 flex-1">
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
             <p
-              className={`truncate text-sm font-medium ${
+              className={`min-w-0 break-words text-sm font-medium leading-6 ${
                 task.completed
                   ? "text-muted-foreground line-through"
                   : "text-foreground"
@@ -119,8 +119,9 @@ export function TaskItem({
         <div className="flex shrink-0 items-center gap-1">
           <button
             onClick={() => setExpanded((prev) => !prev)}
-            className="rounded-full p-1.5 text-muted-foreground transition hover:bg-accent hover:text-foreground active:scale-90 active:bg-accent active:text-foreground"
+            className="flex h-9 w-9 items-center justify-center rounded-full text-muted-foreground transition hover:bg-accent hover:text-foreground active:scale-90 active:bg-accent active:text-foreground"
             aria-label="Toggle subtasks"
+            aria-expanded={expanded}
           >
             {expanded ? (
               <ChevronUp className="h-4 w-4" />
@@ -130,7 +131,7 @@ export function TaskItem({
           </button>
           <button
             onClick={() => onDelete(task.id)}
-            className="rounded-full p-1.5 text-muted-foreground transition hover:bg-destructive/10 hover:text-destructive active:scale-90 active:bg-destructive/10 active:text-destructive"
+            className="hidden h-9 w-9 items-center justify-center rounded-full text-muted-foreground transition md:flex hover:bg-destructive/10 hover:text-destructive active:scale-90 active:bg-destructive/10 active:text-destructive"
             aria-label="Delete task"
           >
             <Trash2 className="h-4 w-4" />
@@ -139,12 +140,12 @@ export function TaskItem({
       </div>
 
       {expanded && (
-        <div className="ml-8 mt-3 space-y-2 border-t border-border pt-3">
+        <div className="mt-3 space-y-2 md:ml-8 border-t border-border pt-3">
           {task.subtasks.map((subtask) => (
             <button
               key={subtask.id}
               onClick={() => onToggleSubtask(subtask)}
-              className="flex w-full items-center gap-2 rounded-lg px-1.5 py-1 text-left text-sm transition active:scale-[0.98] active:bg-accent"
+              className="flex w-full items-center gap-2 rounded-lg px-1.5 py-2 text-left md:py-1 text-sm transition active:scale-[0.98] active:bg-accent"
             >
               {subtask.completed ? (
                 <Check className="h-3.5 w-3.5 shrink-0 text-primary" />
@@ -170,9 +171,19 @@ export function TaskItem({
               value={subtaskInput}
               onChange={(e) => setSubtaskInput(e.target.value)}
               placeholder="Add subtask..."
-              className="flex-1 border-none bg-transparent text-sm outline-none placeholder:text-muted-foreground"
+              className="min-w-0 flex-1 border-none bg-transparent py-2 text-base md:py-1 md:text-sm outline-none placeholder:text-muted-foreground"
             />
           </form>
+
+          {/* On phones delete lives here, away from accidental taps */}
+          <button
+            type="button"
+            onClick={() => onDelete(task.id)}
+            className="flex h-10 w-full items-center justify-center gap-2 rounded-lg bg-destructive/10 text-sm font-medium text-destructive active:scale-[0.98] md:hidden"
+          >
+            <Trash2 className="h-4 w-4" />
+            Delete task
+          </button>
         </div>
       )}
     </div>

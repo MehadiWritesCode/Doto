@@ -16,6 +16,94 @@ import { usePushNotification } from "@/lib/hooks/usePushNotification";
 import { useToast } from "@/lib/hooks/useToast";
 import { ToastContainer } from "@/components/notifications/Toast";
 import { Bell, BellOff, Loader2 } from "lucide-react";
+import { useTheme } from "next-themes";
+import { useEffect, useState } from "react";
+
+const THEMES = [
+  { value: "light", label: "Light" },
+  { value: "dark", label: "Dark" },
+  { value: "system", label: "Auto" },
+];
+
+// A tiny picture of the app in one theme. Colours are fixed on purpose, so each
+// preview looks the same whichever theme is active.
+function Preview({ dark }: { dark: boolean }) {
+  return (
+    <span
+      className={`flex h-full w-full ${dark ? "bg-[#2c323a]" : "bg-[#f4f4f7]"}`}
+    >
+      <span className={`w-1/4 ${dark ? "bg-[#353d48]" : "bg-white"}`} />
+      <span className="flex flex-1 flex-col justify-center gap-1.5 px-2">
+        {["#ff2e7e", "#ffd60a", "#10e060"].map((color) => (
+          <span
+            key={color}
+            className={`flex items-center gap-1 rounded-md p-1 ${dark ? "bg-[#3b4450]" : "bg-white shadow-sm"}`}
+          >
+            <span
+              className="h-1.5 w-1.5 shrink-0 rounded-full"
+              style={{ background: color }}
+            />
+            <span
+              className={`h-1 flex-1 rounded-full ${dark ? "bg-white/30" : "bg-black/15"}`}
+            />
+          </span>
+        ))}
+      </span>
+    </span>
+  );
+}
+
+// Native radio buttons underneath, so arrow keys and screen readers work.
+function ThemePicker() {
+  const { theme, setTheme } = useTheme();
+  const [mounted, setMounted] = useState(false);
+  useEffect(() => setMounted(true), []);
+
+  return (
+    <fieldset className="mb-4 rounded-2xl border border-border bg-card p-4">
+      <legend className="sr-only">Theme</legend>
+      <p
+        aria-hidden="true"
+        className="mb-3 text-sm font-medium text-foreground"
+      >
+        Theme
+      </p>
+      <div className="grid grid-cols-3 gap-3">
+        {THEMES.map(({ value, label }) => {
+          const active = mounted && theme === value;
+          return (
+            <label key={value} className="group cursor-pointer text-center">
+              <input
+                type="radio"
+                name="theme"
+                value={value}
+                checked={active}
+                onChange={() => setTheme(value)}
+                className="peer sr-only"
+              />
+              <span
+                className={`relative block h-20 overflow-hidden rounded-xl ring-2 ring-offset-2 ring-offset-card transition duration-200 group-hover:-translate-y-0.5 group-active:scale-95 peer-focus-visible:outline-2 peer-focus-visible:outline-offset-4 peer-focus-visible:outline-ring motion-reduce:transform-none ${active ? "ring-[#ff2e7e]" : "ring-transparent group-hover:ring-border"}`}
+              >
+                <Preview dark={value === "dark"} />
+                {/* Auto shows both: the dark half is laid over the light one */}
+                {value === "system" && (
+                  <span className="absolute inset-0 [clip-path:polygon(100%_0,100%_100%,0_100%)]">
+                    <Preview dark />
+                  </span>
+                )}
+              </span>
+              <span
+                className={`mt-2 block text-xs ${active ? "font-semibold text-foreground" : "text-muted-foreground"}`}
+              >
+                {label}
+              </span>
+            </label>
+          );
+        })}
+      </div>
+    </fieldset>
+  );
+}
 
 export default function SettingsPage() {
   const {
@@ -53,6 +141,8 @@ export default function SettingsPage() {
       <h1 className="text-2xl font-semibold text-foreground">Settings</h1>
 
       <div className="mt-6 max-w-md">
+        <ThemePicker />
+
         <button
           type="button"
           role="switch"
