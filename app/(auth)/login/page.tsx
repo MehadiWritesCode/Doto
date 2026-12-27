@@ -216,9 +216,10 @@ function LoginForm() {
   return (
     <main className="relative flex h-dvh flex-col overflow-y-auto bg-background px-6 text-foreground [--shade:#d3d5de] [--shine:#ffffff] [--surface:#f7f7f9] dark:[--shade:#1c2026] dark:[--shine:#3c434e] dark:[--surface:#2c323a]">
       <header className="relative flex shrink-0 items-center justify-between pt-4">
-        <span className="text-xl font-bold tracking-tight">
-          doto<span className="text-[#ff2e7e]">.</span>
-        </span>
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img src="/logo-light.png" alt="Doto" className="h-8 w-auto dark:hidden" />
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img src="/logo-dark.png" alt="Doto" className="hidden h-8 w-auto dark:block" />
         <ThemeToggle />
       </header>
 

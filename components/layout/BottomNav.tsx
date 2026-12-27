@@ -14,7 +14,13 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { ListTodo, NotebookPen, BarChart3, Settings, CalendarClock } from "lucide-react";
+import {
+  ListTodo,
+  NotebookPen,
+  BarChart3,
+  Settings,
+  CalendarClock,
+} from "lucide-react";
 
 const navItems = [
   { href: "/tasks", label: "Tasks", icon: ListTodo },
@@ -37,7 +43,7 @@ export function BottomNav() {
           <Link
             key={href}
             href={href}
-            className={`relative flex flex-1 flex-col items-center gap-1 py-2.5 text-xs font-medium transition-colors ${
+            className={`group relative flex flex-1 touch-manipulation select-none flex-col items-center gap-1 py-2.5 text-xs font-medium transition [-webkit-tap-highlight-color:transparent] active:bg-primary/10 active:text-primary ${
               isActive ? "text-primary" : "text-muted-foreground"
             }`}
           >
@@ -46,7 +52,7 @@ export function BottomNav() {
               <span className="absolute top-0 h-0.5 w-8 rounded-full bg-primary" />
             )}
             <Icon
-              className={`h-5 w-5 transition-transform ${
+              className={`h-5 w-5 transition-transform duration-150 group-active:scale-75 ${
                 isActive ? "scale-110" : ""
               }`}
               strokeWidth={isActive ? 2.5 : 2}

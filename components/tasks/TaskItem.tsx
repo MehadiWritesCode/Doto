@@ -47,6 +47,7 @@ export function TaskItem({
 }: TaskItemProps) {
   const [expanded, setExpanded] = useState(false);
   const [subtaskInput, setSubtaskInput] = useState("");
+  const [showFull, setShowFull] = useState(false);
 
   const overdue =
     task.due_date && !task.completed && isPast(new Date(task.due_date));
@@ -91,8 +92,21 @@ export function TaskItem({
             </span>
           </div>
 
+          {/* Tap to read the whole description; the arrow opens it too */}
           {task.description && (
-            <p className="mt-1 line-clamp-2 text-xs text-muted-foreground">
+            <p
+              role="button"
+              tabIndex={0}
+              aria-expanded={showFull || expanded}
+              onClick={() => setShowFull((prev) => !prev)}
+              onKeyDown={(e) => {
+                if (e.key !== "Enter" && e.key !== " ") return;
+                e.preventDefault();
+                e.stopPropagation();
+                setShowFull((prev) => !prev);
+              }}
+              className={`mt-1 cursor-pointer whitespace-pre-wrap break-words text-xs text-muted-foreground ${showFull || expanded ? "" : "line-clamp-2"}`}
+            >
               {task.description}
             </p>
           )}

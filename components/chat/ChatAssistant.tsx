@@ -13,12 +13,17 @@
  */
 
 import { useEffect, useRef, useState } from "react";
-import { Bot, Send, Trash2, X } from "lucide-react";
+import { Send, Sparkles, Trash2, X } from "lucide-react";
 
 type Msg = { role: "user" | "assistant"; content: string };
 
-const GREETING =
-  'Hi! Tell me what to do, for example: "Add a gym task tomorrow at 5 PM" or "Add Math class on Sun and Tue, 10:00-11:00 to my routine".';
+const GREETING = "Hi! Tell me what to add to your tasks or routine.";
+
+// Tapping one only fills the input, so it can be edited before sending
+const SUGGESTIONS = [
+  "Add a gym task tomorrow at 5 PM",
+  "Add Math class on Sun and Tue, 10:00-11:00 to my routine",
+];
 
 // Keep localStorage small: only the most recent messages are stored
 const MAX_STORED = 100;
@@ -39,6 +44,28 @@ export function ChatAssistant({ userId }: { userId: string }) {
   const [messages, setMessages] = useState<Msg[]>([]);
   const [hydrated, setHydrated] = useState(false);
   const bottomRef = useRef<HTMLDivElement>(null);
+  // Phones only: the screen area left visible above the keyboard
+  const [viewport, setViewport] = useState<{
+    top: number;
+    height: number;
+  } | null>(null);
+
+  useEffect(() => {
+    const vv = window.visualViewport;
+    if (!open || !vv) return;
+    const phone = window.matchMedia("(max-width: 767px)");
+    const update = () =>
+      setViewport(
+        phone.matches ? { top: vv.offsetTop, height: vv.height } : null,
+      );
+    update();
+    vv.addEventListener("resize", update);
+    vv.addEventListener("scroll", update);
+    return () => {
+      vv.removeEventListener("resize", update);
+      vv.removeEventListener("scroll", update);
+    };
+  }, [open]);
 
   // Load saved history once on the client (avoids SSR hydration mismatch)
   useEffect(() => {
@@ -77,7 +104,7 @@ export function ChatAssistant({ userId }: { userId: string }) {
 
   useEffect(() => {
     bottomRef.current?.scrollIntoView({ behavior: "smooth" });
-  }, [messages, open, loading]);
+  }, [messages, open, loading, viewport?.height]);
 
   const clearChat = () => {
     setMessages([]);
@@ -127,10 +154,10 @@ export function ChatAssistant({ userId }: { userId: string }) {
   };
 
   const bubble = (role: Msg["role"]) =>
-    `max-w-[85%] whitespace-pre-wrap rounded-2xl px-3 py-2 text-sm ${
+    `w-fit max-w-[85%] whitespace-pre-wrap break-words px-3.5 py-2.5 text-sm leading-relaxed ${
       role === "user"
-        ? "ml-auto bg-primary text-primary-foreground"
-        : "bg-muted text-foreground"
+        ? "ml-auto rounded-2xl rounded-br-md bg-gradient-to-br from-indigo-500 to-violet-500 text-white"
+        : "rounded-2xl rounded-bl-md bg-muted text-foreground"
     }`;
 
   return (
@@ -138,32 +165,74 @@ export function ChatAssistant({ userId }: { userId: string }) {
       <button
         onClick={() => setOpen((o) => !o)}
         aria-label="AI assistant"
-        className="fixed bottom-24 right-4 z-50 flex h-12 w-12 items-center justify-center rounded-full bg-primary text-primary-foreground shadow-lg transition active:scale-90 md:bottom-6 md:right-6"
+        className={`fixed bottom-24 right-4 z-50 flex h-12 w-12 items-center justify-center rounded-full bg-gradient-to-br from-indigo-500 via-violet-500 to-pink-500 text-white shadow-lg shadow-violet-500/40 ring-1 ring-inset ring-white/25 transition duration-200 hover:scale-105 hover:shadow-xl hover:shadow-violet-500/50 active:scale-90 motion-reduce:transform-none md:bottom-6 md:right-6 ${open ? "max-md:hidden" : ""}`}
       >
-        {open ? <X className="h-5 w-5" /> : <Bot className="h-5 w-5" />}
+        {open ? (
+          <X className="h-5 w-5" />
+        ) : (
+          <Sparkles className="h-5 w-5 fill-white/30" />
+        )}
       </button>
 
       {open && (
-        <div className="fixed bottom-40 right-4 z-50 flex h-[28rem] w-[calc(100vw-2rem)] max-w-sm flex-col overflow-hidden rounded-2xl border border-border bg-card shadow-xl md:bottom-22 md:right-6">
-          <div className="flex items-center justify-between border-b border-border px-4 py-3">
-            <span className="text-sm font-semibold">Doto Assistant</span>
+        <div
+          style={viewport ?? undefined}
+          className="fixed inset-x-0 top-0 z-[60] flex h-dvh flex-col overflow-hidden bg-card md:inset-x-auto md:top-auto md:bottom-22 md:right-6 md:h-[min(32rem,calc(100dvh-11rem))] md:w-full md:max-w-sm md:rounded-3xl md:border md:border-border md:shadow-2xl md:shadow-black/30"
+        >
+          <div className="flex items-center gap-3 border-b border-border bg-gradient-to-r from-violet-500/15 to-transparent px-4 py-3">
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img
+              src="/icons/icon-192x192.png"
+              alt=""
+              className="h-9 w-9 shrink-0"
+            />
+            <div className="min-w-0 flex-1">
+              <p className="text-sm font-semibold text-foreground">
+                Doto Assistant
+              </p>
+              <p className="text-xs text-muted-foreground">
+                {loading ? "Working on it..." : "Tasks and routine"}
+              </p>
+            </div>
             {messages.length > 0 && (
               <button
                 onClick={clearChat}
                 disabled={loading}
                 aria-label="Clear chat"
                 title="Clear chat"
-                className="flex items-center gap-1 rounded-lg px-2 py-1 text-xs text-muted-foreground transition hover:bg-muted hover:text-foreground disabled:opacity-50"
+                className="flex h-9 w-9 items-center justify-center rounded-full text-muted-foreground transition hover:bg-accent hover:text-foreground active:scale-90 disabled:opacity-50"
               >
-                <Trash2 className="h-3.5 w-3.5" />
-                Clear
+                <Trash2 className="h-4 w-4" />
               </button>
             )}
+            <button
+              type="button"
+              onClick={() => setOpen(false)}
+              aria-label="Close chat"
+              className="flex h-9 w-9 items-center justify-center rounded-full text-muted-foreground transition hover:bg-accent hover:text-foreground active:scale-90 md:hidden"
+            >
+              <X className="h-5 w-5" />
+            </button>
           </div>
 
-          <div className="flex-1 space-y-2 overflow-y-auto p-3">
+          <div className="flex-1 space-y-3 overflow-y-auto overscroll-contain p-4">
             {/* Greeting is always shown but never stored or sent to the AI */}
             <div className={bubble("assistant")}>{GREETING}</div>
+
+            {messages.length === 0 && (
+              <div className="space-y-2">
+                {SUGGESTIONS.map((text) => (
+                  <button
+                    key={text}
+                    type="button"
+                    onClick={() => setInput(text)}
+                    className="block w-full rounded-xl border border-border px-3 py-2.5 text-left text-xs text-muted-foreground transition hover:border-violet-500/50 hover:text-foreground active:scale-[0.98] active:bg-accent"
+                  >
+                    {text}
+                  </button>
+                ))}
+              </div>
+            )}
 
             {messages.map((m, i) => (
               <div key={i} className={bubble(m.role)}>
@@ -172,29 +241,42 @@ export function ChatAssistant({ userId }: { userId: string }) {
             ))}
 
             {loading && (
-              <div className="w-fit rounded-2xl bg-muted px-3 py-2 text-sm text-muted-foreground">
-                ...
+              <div
+                role="status"
+                aria-label="Assistant is typing"
+                className="flex w-fit gap-1 rounded-2xl rounded-bl-md bg-muted px-4 py-3.5"
+              >
+                {[0, 150, 300].map((delay) => (
+                  <span
+                    key={delay}
+                    className="h-1.5 w-1.5 animate-bounce rounded-full bg-muted-foreground motion-reduce:animate-none"
+                    style={{ animationDelay: `${delay}ms` }}
+                  />
+                ))}
               </div>
             )}
             <div ref={bottomRef} />
           </div>
 
-          <div className="flex gap-2 border-t border-border p-2">
-            <input
-              value={input}
-              onChange={(e) => setInput(e.target.value)}
-              onKeyDown={(e) => e.key === "Enter" && send()}
-              placeholder="Type a command..."
-              className="flex-1 rounded-xl border border-border bg-background px-3 py-2 text-sm outline-none"
-            />
-            <button
-              onClick={send}
-              disabled={loading}
-              className="flex h-9 w-9 items-center justify-center rounded-xl bg-primary text-primary-foreground disabled:opacity-50"
-              aria-label="Send"
-            >
-              <Send className="h-4 w-4" />
-            </button>
+          <div className="border-t border-border p-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
+            <div className="flex items-center gap-2 rounded-full border border-border bg-background py-1 pl-4 pr-1 transition focus-within:border-violet-500/60 focus-within:ring-2 focus-within:ring-violet-500/20">
+              <input
+                value={input}
+                onChange={(e) => setInput(e.target.value)}
+                onKeyDown={(e) => e.key === "Enter" && send()}
+                placeholder="Type a command..."
+                aria-label="Message"
+                className="min-w-0 flex-1 bg-transparent py-1.5 text-base outline-none placeholder:text-muted-foreground md:text-sm"
+              />
+              <button
+                onClick={send}
+                disabled={loading || !input.trim()}
+                className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-indigo-500 to-violet-500 text-white transition active:scale-90 disabled:opacity-40"
+                aria-label="Send"
+              >
+                <Send className="h-4 w-4" />
+              </button>
+            </div>
           </div>
         </div>
       )}

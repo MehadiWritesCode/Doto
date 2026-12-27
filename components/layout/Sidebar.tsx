@@ -20,7 +20,6 @@ import {
   NotebookPen,
   BarChart3,
   Settings,
-  CheckSquare,
   CalendarClock,
   PanelLeftClose,
   PanelLeftOpen,
@@ -57,13 +56,16 @@ export function Sidebar() {
     >
       {/* Brand */}
       <div className="flex h-16 items-center justify-center gap-2 border-b border-border px-3">
-        <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-primary text-primary-foreground">
-          <CheckSquare className="h-4 w-4" />
-        </div>
-        {!collapsed && (
-          <span className="flex-1 text-lg font-semibold tracking-tight">
-            Doto
-          </span>
+        {collapsed ? (
+          // eslint-disable-next-line @next/next/no-img-element
+          <img src="/icons/icon-192x192.png" alt="Doto" className="h-9 w-9" />
+        ) : (
+          <>
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src="/logo-light.png" alt="Doto" className="h-8 w-auto dark:hidden" />
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src="/logo-dark.png" alt="Doto" className="hidden h-8 w-auto dark:block" />
+          </>
         )}
       </div>
 

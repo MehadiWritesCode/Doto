@@ -15,43 +15,26 @@
 import { usePushNotification } from "@/lib/hooks/usePushNotification";
 import { useToast } from "@/lib/hooks/useToast";
 import { ToastContainer } from "@/components/notifications/Toast";
-import { Bell, BellOff, Loader2 } from "lucide-react";
+import { createClient } from "@/lib/supabase/client";
+import {
+  Bell,
+  BellOff,
+  Loader2,
+  LogOut,
+  Monitor,
+  Moon,
+  Sun,
+  User,
+} from "lucide-react";
+import { useRouter } from "next/navigation";
 import { useTheme } from "next-themes";
 import { useEffect, useState } from "react";
 
 const THEMES = [
-  { value: "light", label: "Light" },
-  { value: "dark", label: "Dark" },
-  { value: "system", label: "Auto" },
+  { value: "light", label: "Light", icon: Sun },
+  { value: "dark", label: "Dark", icon: Moon },
+  { value: "system", label: "Auto", icon: Monitor },
 ];
-
-// A tiny picture of the app in one theme. Colours are fixed on purpose, so each
-// preview looks the same whichever theme is active.
-function Preview({ dark }: { dark: boolean }) {
-  return (
-    <span
-      className={`flex h-full w-full ${dark ? "bg-[#2c323a]" : "bg-[#f4f4f7]"}`}
-    >
-      <span className={`w-1/4 ${dark ? "bg-[#353d48]" : "bg-white"}`} />
-      <span className="flex flex-1 flex-col justify-center gap-1.5 px-2">
-        {["#ff2e7e", "#ffd60a", "#10e060"].map((color) => (
-          <span
-            key={color}
-            className={`flex items-center gap-1 rounded-md p-1 ${dark ? "bg-[#3b4450]" : "bg-white shadow-sm"}`}
-          >
-            <span
-              className="h-1.5 w-1.5 shrink-0 rounded-full"
-              style={{ background: color }}
-            />
-            <span
-              className={`h-1 flex-1 rounded-full ${dark ? "bg-white/30" : "bg-black/15"}`}
-            />
-          </span>
-        ))}
-      </span>
-    </span>
-  );
-}
 
 // Native radio buttons underneath, so arrow keys and screen readers work.
 function ThemePicker() {
@@ -60,19 +43,13 @@ function ThemePicker() {
   useEffect(() => setMounted(true), []);
 
   return (
-    <fieldset className="mb-4 rounded-2xl border border-border bg-card p-4">
+    <fieldset className="p-3">
       <legend className="sr-only">Theme</legend>
-      <p
-        aria-hidden="true"
-        className="mb-3 text-sm font-medium text-foreground"
-      >
-        Theme
-      </p>
-      <div className="grid grid-cols-3 gap-3">
-        {THEMES.map(({ value, label }) => {
+      <div className="grid grid-cols-3 gap-1 rounded-xl bg-muted p-1">
+        {THEMES.map(({ value, label, icon: Icon }) => {
           const active = mounted && theme === value;
           return (
-            <label key={value} className="group cursor-pointer text-center">
+            <label key={value} className="cursor-pointer">
               <input
                 type="radio"
                 name="theme"
@@ -82,19 +59,9 @@ function ThemePicker() {
                 className="peer sr-only"
               />
               <span
-                className={`relative block h-20 overflow-hidden rounded-xl ring-2 ring-offset-2 ring-offset-card transition duration-200 group-hover:-translate-y-0.5 group-active:scale-95 peer-focus-visible:outline-2 peer-focus-visible:outline-offset-4 peer-focus-visible:outline-ring motion-reduce:transform-none ${active ? "ring-[#ff2e7e]" : "ring-transparent group-hover:ring-border"}`}
+                className={`flex h-9 items-center justify-center gap-1.5 rounded-lg text-sm transition peer-focus-visible:outline-2 peer-focus-visible:outline-ring ${active ? "bg-card font-semibold text-foreground shadow-sm ring-1 ring-border" : "text-muted-foreground"}`}
               >
-                <Preview dark={value === "dark"} />
-                {/* Auto shows both: the dark half is laid over the light one */}
-                {value === "system" && (
-                  <span className="absolute inset-0 [clip-path:polygon(100%_0,100%_100%,0_100%)]">
-                    <Preview dark />
-                  </span>
-                )}
-              </span>
-              <span
-                className={`mt-2 block text-xs ${active ? "font-semibold text-foreground" : "text-muted-foreground"}`}
-              >
+                <Icon className={`h-4 w-4 ${active ? "text-primary" : ""}`} />
                 {label}
               </span>
             </label>
@@ -102,6 +69,119 @@ function ThemePicker() {
         })}
       </div>
     </fieldset>
+  );
+}
+
+// Who is signed in on this device.
+function Account() {
+  const [email, setEmail] = useState("");
+  const [name, setName] = useState("");
+  const [avatar, setAvatar] = useState("");
+
+  useEffect(() => {
+    createClient()
+      .auth.getUser()
+      .then(({ data: { user } }) => {
+        setEmail(user?.email ?? "");
+        setName(user?.user_metadata?.full_name ?? "");
+        setAvatar(user?.user_metadata?.avatar_url ?? "");
+      });
+  }, []);
+
+  return (
+    <div className="flex items-center gap-3 rounded-2xl border border-border bg-card p-3">
+      <span className="flex h-11 w-11 shrink-0 items-center justify-center overflow-hidden rounded-full bg-muted text-muted-foreground">
+        {avatar ? (
+          // eslint-disable-next-line @next/next/no-img-element
+          <img
+            src={avatar}
+            alt=""
+            referrerPolicy="no-referrer"
+            onError={() => setAvatar("")}
+            className="h-full w-full object-cover"
+          />
+        ) : (
+          <User className="h-5 w-5" />
+        )}
+      </span>
+      <div className="min-w-0">
+        <p className="truncate text-sm font-semibold text-foreground">
+          {name || "Your account"}
+        </p>
+        <p className="truncate text-xs text-muted-foreground">{email}</p>
+      </div>
+    </div>
+  );
+}
+
+// Same card style as the rest of the page. Asks once more before signing out.
+function LogoutButton() {
+  const [confirmOpen, setConfirmOpen] = useState(false);
+  const [loggingOut, setLoggingOut] = useState(false);
+  const router = useRouter();
+
+  const handleLogout = async () => {
+    setLoggingOut(true);
+    const supabase = createClient();
+    await supabase.auth.signOut();
+    router.push("/login");
+    router.refresh();
+  };
+
+  return (
+    <>
+      <button
+        type="button"
+        onClick={() => setConfirmOpen(true)}
+        className="flex h-12 w-full items-center justify-center gap-2 rounded-2xl border border-border bg-card text-sm font-medium text-destructive transition hover:bg-destructive/5 active:scale-[0.98] active:bg-destructive/10"
+      >
+        <LogOut className="h-4 w-4" />
+        Log out
+      </button>
+
+      {confirmOpen && (
+        <div
+          className="fixed inset-0 z-[100] flex items-center justify-center bg-black/50 p-4 backdrop-blur-sm"
+          onClick={() => !loggingOut && setConfirmOpen(false)}
+        >
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="logout-title"
+            onClick={(e) => e.stopPropagation()}
+            className="w-full max-w-sm rounded-2xl bg-card p-5 shadow-2xl"
+          >
+            <h2
+              id="logout-title"
+              className="text-base font-semibold text-foreground"
+            >
+              Log out?
+            </h2>
+            <p className="mt-1.5 text-sm text-muted-foreground">
+              You&apos;ll need to sign in again to continue.
+            </p>
+            <div className="mt-5 flex gap-2">
+              <button
+                type="button"
+                onClick={() => setConfirmOpen(false)}
+                disabled={loggingOut}
+                className="flex-1 rounded-xl border border-border px-4 py-2.5 text-sm font-medium text-foreground transition hover:bg-accent active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-50"
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                onClick={handleLogout}
+                disabled={loggingOut}
+                className="flex-1 rounded-xl bg-destructive px-4 py-2.5 text-sm font-semibold text-destructive-foreground transition hover:opacity-90 active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-70"
+              >
+                {loggingOut ? "Logging out..." : "Log out"}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+    </>
   );
 }
 
@@ -137,75 +217,79 @@ export default function SettingsPage() {
   };
 
   return (
-    <div className="p-6">
-      <h1 className="text-2xl font-semibold text-foreground">Settings</h1>
+    <div className="px-4 pt-4 pb-6 md:p-6">
+      <h1 className="mx-auto max-w-md text-xl font-semibold text-foreground md:text-2xl">
+        Settings
+      </h1>
 
-      <div className="mt-6 max-w-md">
-        <ThemePicker />
+      <div className="mx-auto mt-4 max-w-md space-y-3">
+        <Account />
 
-        <button
-          type="button"
-          role="switch"
-          aria-checked={subscribed}
-          aria-label="Toggle push notifications"
-          onClick={handleToggle}
-          disabled={loading || initializing || permission === "unsupported"}
-          className={`group relative flex w-full items-center gap-4 overflow-hidden rounded-2xl border p-5 text-left transition-all duration-300 active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-60 disabled:active:scale-100 ${
-            subscribed
-              ? "border-primary/30 bg-gradient-to-br from-primary/10 via-primary/5 to-transparent active:from-primary/15 active:via-primary/10"
-              : "border-border bg-card hover:border-primary/20 hover:bg-accent/40 active:border-primary/20 active:bg-accent/40"
-          }`}
-        >
-          {/* Icon */}
-          <div
-            className={`flex h-12 w-12 shrink-0 items-center justify-center rounded-full transition-all duration-300 ${
-              subscribed
-                ? "bg-primary text-primary-foreground shadow-md shadow-primary/30"
-                : "bg-muted text-muted-foreground"
-            }`}
+        <div className="divide-y divide-border overflow-hidden rounded-2xl border border-border bg-card">
+          <ThemePicker />
+
+          <button
+            type="button"
+            role="switch"
+            aria-checked={subscribed}
+            aria-label="Toggle push notifications"
+            onClick={handleToggle}
+            disabled={loading || initializing || permission === "unsupported"}
+            className="flex w-full items-center gap-3 p-3 text-left transition active:bg-accent/40 disabled:cursor-not-allowed disabled:opacity-60"
           >
-            {loading || initializing ? (
-              <Loader2 className="h-5 w-5 animate-spin" />
-            ) : subscribed ? (
-              <Bell className="h-5 w-5" />
-            ) : (
-              <BellOff className="h-5 w-5" />
-            )}
-          </div>
-
-          {/* Text */}
-          <div className="min-w-0 flex-1">
-            <p className="text-sm font-medium text-foreground">
-              Push Notifications
-            </p>
-            <p className="mt-0.5 text-xs text-muted-foreground">
-              {initializing
-                ? "Checking status..."
-                : permission === "unsupported"
-                  ? "Not supported in this browser"
-                  : loading
-                    ? "Updating..."
-                    : subscribed
-                      ? "Enabled — you'll get task reminders"
-                      : "Get reminders for due tasks"}
-            </p>
-          </div>
-
-          {/* Switch */}
-          {permission !== "unsupported" && (
-            <span
-              className={`relative h-7 w-12 shrink-0 rounded-full transition-colors duration-300 ${
-                subscribed ? "bg-primary" : "bg-muted-foreground/30"
+            {/* Icon */}
+            <div
+              className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-xl transition-all duration-300 ${
+                subscribed
+                  ? "bg-primary text-primary-foreground"
+                  : "bg-muted text-muted-foreground"
               }`}
             >
+              {loading || initializing ? (
+                <Loader2 className="h-4 w-4 animate-spin" />
+              ) : subscribed ? (
+                <Bell className="h-4 w-4" />
+              ) : (
+                <BellOff className="h-4 w-4" />
+              )}
+            </div>
+
+            {/* Text */}
+            <div className="min-w-0 flex-1">
+              <p className="text-sm font-medium text-foreground">
+                Notifications
+              </p>
+              <p className="mt-0.5 text-xs text-muted-foreground">
+                {initializing
+                  ? "Checking status..."
+                  : permission === "unsupported"
+                    ? "Not supported in this browser"
+                    : loading
+                      ? "Updating..."
+                      : subscribed
+                        ? "On for task reminders"
+                        : "Get reminders for due tasks"}
+              </p>
+            </div>
+
+            {/* Switch */}
+            {permission !== "unsupported" && (
               <span
-                className={`absolute top-0.5 left-0.5 flex h-6 w-6 items-center justify-center rounded-full bg-white shadow-md transition-transform duration-300 ease-out ${
-                  subscribed ? "translate-x-5" : "translate-x-0"
+                className={`relative h-7 w-12 shrink-0 rounded-full transition-colors duration-300 ${
+                  subscribed ? "bg-primary" : "bg-muted-foreground/30"
                 }`}
-              />
-            </span>
-          )}
-        </button>
+              >
+                <span
+                  className={`absolute top-0.5 left-0.5 flex h-6 w-6 items-center justify-center rounded-full bg-white shadow-md transition-transform duration-300 ease-out ${
+                    subscribed ? "translate-x-5" : "translate-x-0"
+                  }`}
+                />
+              </span>
+            )}
+          </button>
+        </div>
+
+        <LogoutButton />
       </div>
 
       <ToastContainer toasts={toasts} onDismiss={dismissToast} />

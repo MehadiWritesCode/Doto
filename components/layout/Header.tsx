@@ -16,7 +16,6 @@ import { useState } from "react";
 import { createClient } from "@/lib/supabase/client";
 import { usePathname, useRouter } from "next/navigation";
 import { LogOut, User as UserIcon, X } from "lucide-react";
-import { ThemeToggle } from "@/components/theme/theme-toggle";
 
 interface HeaderProps {
   userEmail?: string | null;
@@ -43,18 +42,16 @@ export function Header({ userEmail, userAvatarUrl }: HeaderProps) {
   return (
     <header className={`flex h-16 shrink-0 items-center justify-between border-b border-border px-4 md:px-6 ${compact ? "md:absolute md:top-0 md:right-0 md:z-40 md:h-12 md:border-0 md:px-3" : ""}`}>
       <div className="md:hidden">
-        <span className="text-lg font-semibold tracking-tight">Doto</span>
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img src="/logo-light.png" alt="Doto" className="h-7 w-auto dark:hidden" />
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img src="/logo-dark.png" alt="Doto" className="hidden h-7 w-auto dark:block" />
       </div>
 
       {/* Spacer for desktop (page title can go here later) */}
       <div className="hidden md:block" />
 
       <div className="flex items-center gap-3">
-        {/* Theme toggle visible on mobile header since sidebar is hidden */}
-        <div className="md:hidden">
-          <ThemeToggle />
-        </div>
-
         <div className="relative">
           <button
             onClick={() => setMenuOpen((prev) => !prev)}
